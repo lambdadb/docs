@@ -20,7 +20,7 @@ Last updated: December 2, 2026
 
 ### December 2026
 
-- Added [substring filters](/guides/search/substring) to find documents whose text field contains an exact string, including spaces, punctuation, and parts of words, on text fields created with `substringIndex: true`. Available in the REST API; SDK, CLI, and MCP server support follows.
+- Added [substring filters](/guides/search/substring) to find documents whose text field contains an exact string, including spaces, punctuation, and parts of words, on text fields created with `substringIndex: true`. Supported by the API, the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).
 - Collection creation and schema updates now return HTTP 400 for index settings that have no effect: a new [text field](/guides/collections/index-types#text) with an empty `analyzers` list and no `substringIndex: true`, `analyzers` on an [object or vector field](/guides/collections/index-types#object), and `objectIndexConfigs` on a vector field. Fields stored earlier with an empty `analyzers` list remain valid.
 
 ### November 2026

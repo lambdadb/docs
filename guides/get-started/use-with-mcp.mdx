@@ -31,7 +31,7 @@ lambdadb init
 
 Choose account login to select or create a project and explicitly issue a key, or reuse an existing connection. Select the agents, review the scope and write-tool setting, and approve the file plan. Supported agents include Codex, Claude Code, Cursor, VS Code, Gemini CLI, OpenCode, GitHub Copilot CLI, Kiro, and the Cline VS Code extension; see [agent setup](/guides/get-started/use-with-cli#connect-coding-agents) for their scope restrictions and non-interactive examples. Claude Desktop uses the manual steps below.
 
-CLI `0.6.0` generates a launch command pinned to that CLI version, which runs MCP `0.7.0` through `lambdadb mcp`. The bridge reads the selected OS credential or environment variable and forwards the project's base URL, name, and key to the MCP process. It adds no account-management tools and stores no key value in generated agent files. A saved OS credential needs the same OS user and access to the unlocked store; an environment-held key must be available to the agent process.
+CLI `0.7.0` generates a launch command pinned to that CLI version, which runs MCP `0.8.0` through `lambdadb mcp`. The bridge reads the selected OS credential or environment variable and forwards the project's base URL, name, and key to the MCP process. It adds no account-management tools and stores no key value in generated agent files. A saved OS credential needs the same OS user and access to the unlocked store; an environment-held key must be available to the agent process.
 
 | Launch method | Write-tool control |
 |:--------------|:-------------------|
@@ -60,7 +60,7 @@ Project creation does not automatically issue an API key. In the project's **API
 
 ## Step 2: Choose the published package
 
-The npm package is `@functional-systems/lambdadb-mcp`. This guide covers version `0.7.0`; the commands below use the latest stable release. No source checkout or build is required.
+The npm package is `@functional-systems/lambdadb-mcp`. This guide covers version `0.8.0`; the commands below use the latest stable release. No source checkout or build is required.
 
 ```bash
 node --version
@@ -75,7 +75,7 @@ npx --yes @functional-systems/lambdadb-mcp@latest
 
 This is a **stdio server**: when launched in a terminal it waits for MCP protocol input, rather than showing an interactive prompt. It has no CLI `--help` or `--version` mode; use npm metadata to check the package version. Protocol messages use stdout and diagnostics use stderr.
 
-Alternatively, install globally with `npm install --global @functional-systems/lambdadb-mcp@latest` and configure your client to run `lambdadb-mcp` with no arguments. Installed copies do not update themselves; run the same install command to update or `npm uninstall --global @functional-systems/lambdadb-mcp` to remove it. The client configuration below pins version `0.7.0` for reproducible launches. Review [releases](https://github.com/lambdadb/lambdadb-mcp/releases) and update the version explicitly.
+Alternatively, install globally with `npm install --global @functional-systems/lambdadb-mcp@latest` and configure your client to run `lambdadb-mcp` with no arguments. Installed copies do not update themselves; run the same install command to update or `npm uninstall --global @functional-systems/lambdadb-mcp` to remove it. The client configuration below pins version `0.8.0` for reproducible launches. Review [releases](https://github.com/lambdadb/lambdadb-mcp/releases) and update the version explicitly.
 
 ### Transport limit
 
@@ -92,7 +92,7 @@ The [documented MCP server release](/reference/sdk/introduction#supported-sdk-ve
 
 The three project variables are required together: setting any one of them selects this explicit configuration, and a missing one fails startup.
 
-With none of the three set, the server starts disconnected and adds `lambdadb_connect`, `lambdadb_connection_status`, and `lambdadb_cancel_connection`. `lambdadb_connect` returns a verification link and code; after you sign in and approve one project in the browser, the server saves a project key in the OS credential store and reuses it on later starts. Until a project is connected, the data tools return `not_connected`. The connection tools are not added when the project variables are set, and a service that does not offer this flow returns `connect_not_offered`; use the project variables in that case. See [Connect without a key](https://github.com/lambdadb/lambdadb-mcp/blob/v0.7.0/README.md#connect-without-a-key) for the optional variables and credential-store requirements.
+With none of the three set, the server starts disconnected and adds `lambdadb_connect`, `lambdadb_connection_status`, and `lambdadb_cancel_connection`. `lambdadb_connect` returns a verification link and code; after you sign in and approve one project in the browser, the server saves a project key in the OS credential store and reuses it on later starts. Until a project is connected, the data tools return `not_connected`. The connection tools are not added when the project variables are set, and a service that does not offer this flow returns `connect_not_offered`; use the project variables in that case. See [Connect without a key](https://github.com/lambdadb/lambdadb-mcp/blob/v0.8.0/README.md#connect-without-a-key) for the optional variables and credential-store requirements.
 
 When launched directly, the installed package reads the process environment. It does not read the general CLI's config file or automatically load `.env` or `.env.local`; the [CLI bridge](#connect-with-the-cli) resolves CLI credentials and supplies this environment for you. `LAMBDADB_ENV_FILE` is only for the source repository's development launchers. Set secrets through your client's protected local configuration or environment forwarding; do not put the key in command arguments.
 
@@ -105,7 +105,7 @@ For **Claude Desktop**, open **Settings → Developer → Edit Config** and merg
   "mcpServers": {
     "lambdadb": {
       "command": "npx",
-      "args": ["--yes", "@functional-systems/lambdadb-mcp@0.7.0"],
+      "args": ["--yes", "@functional-systems/lambdadb-mcp@0.8.0"],
       "env": {
         "LAMBDADB_BASE_URL": "YOUR_REGION_BASE_URL",
         "LAMBDADB_PROJECT_NAME": "YOUR_PROJECT_NAME",
@@ -159,7 +159,7 @@ Query, fetch, and list follow the [service result and ID limits](/guides/get-sta
 }
 ```
 
-To read the next page, add the returned `nextPageToken` as `pageToken` and repeat every other argument unchanged. A page token is bound to `size`, `sort`, `consistentRead`, `filter`, `fields`, `partitionFilter`, `includeVectors`, and `ref`, and a changed argument returns HTTP `400`.
+To read the next page, add the returned `nextPageToken` as `pageToken` and repeat every other argument unchanged. With a [`substring` filter](/guides/search/substring#list-documents-with-a-substring-filter), a page can hold fewer than `size` documents, or none, while `nextPageToken` is present; keep calling `lambdadb_list_docs` until it is absent. A page token is bound to `size`, `sort`, `consistentRead`, `filter`, `fields`, `partitionFilter`, `includeVectors`, and `ref`, and a changed argument returns HTTP `400`.
 
 For example, pass these arguments to `lambdadb_query_collection` for the sample collection created in the [CLI guide](/guides/get-started/use-with-cli):
 
@@ -214,7 +214,7 @@ The LambdaDB MCP server can also expose write operations:
 
 The MCP server accepts all 49 [fixed text analyzer presets](/guides/collections/choose-text-analyzers) when creating collections.
 
-The create and update tools accept an `embedding` block in `indexConfigs` for [native embeddings](/guides/collections/native-embeddings#collection-schema); schema updates follow the [index schema update rules](/guides/collections/manage-collections#update-the-index-schema). Their `indexConfigs` schemas also accept an optional [`description`](/guides/collections/index-types#field-descriptions) on every field, including nested `objectIndexConfigs` children; on update, omitting it or passing `null` keeps the stored description and `""` clears it.
+The create and update tools accept an `embedding` block in `indexConfigs` for [native embeddings](/guides/collections/native-embeddings#collection-schema); schema updates follow the [index schema update rules](/guides/collections/manage-collections#update-the-index-schema). Their `indexConfigs` schemas also accept an optional [`description`](/guides/collections/index-types#field-descriptions) on every field, including nested `objectIndexConfigs` children; on update, omitting it or passing `null` keeps the stored description and `""` clears it. A text field takes `substringIndex: true` for [substring filters](/guides/search/substring) only in `lambdadb_create_collection`, and reads return it so that an update built from them keeps it. `lambdadb_query_collection`, `lambdadb_list_docs`, and `lambdadb_delete_docs` accept `substring` clauses in queries and filters.
 
 Every tool takes `collectionName`. The other inputs are:
 
@@ -296,7 +296,7 @@ If the server cannot start:
 For development, use a release tag and Node.js 22.14.0 or later:
 
 ```bash
-git clone --branch v0.7.0 https://github.com/lambdadb/lambdadb-mcp
+git clone --branch v0.8.0 https://github.com/lambdadb/lambdadb-mcp
 cd lambdadb-mcp
 npm ci
 npm run build
