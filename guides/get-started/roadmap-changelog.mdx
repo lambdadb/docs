@@ -3,7 +3,7 @@ title: "Roadmap & Changelog"
 description: "Explore upcoming LambdaDB features and major product releases."
 ---
 
-Last updated: November 27, 2026
+Last updated: December 2, 2026
 
 ## Up Next
 
@@ -17,6 +17,11 @@ Last updated: November 27, 2026
 ## Changelog
 
 {/* Follow the roadmap and changelog editorial rules in the repository root AGENTS.md. */}
+
+### December 2026
+
+- Added [substring filters](/guides/search/substring) to find documents whose text field contains an exact string, including spaces, punctuation, and parts of words, on text fields created with `substringIndex: true`. Available in the REST API; SDK, CLI, and MCP server support follows.
+- Collection creation and schema updates now return HTTP 400 for index settings that have no effect: a new [text field](/guides/collections/index-types#text) with an empty `analyzers` list and no `substringIndex: true`, `analyzers` on an [object or vector field](/guides/collections/index-types#object), and `objectIndexConfigs` on a vector field. Fields stored earlier with an empty `analyzers` list remain valid.
 
 ### November 2026
 
