@@ -9,7 +9,7 @@ Use `lambdadb` to sign in, list organizations, create and select projects, view 
 
 ## Install
 
-This guide covers CLI `0.6.0`. Install the latest stable release using one method, and check `command -v lambdadb` before switching package managers.
+This guide covers CLI `0.7.0`. Install the latest stable release using one method, and check `command -v lambdadb` before switching package managers.
 
 <Tabs>
   <Tab title="npm">
@@ -203,9 +203,9 @@ lambdadb init --non-interactive --agents codex,claude --scope project \
 
 Supply the key securely before running. Non-interactive setup applies the requested file plan without prompts; it does not log in or issue a key. In a non-TTY session or with `--json`, `init` requires `--non-interactive`.
 
-Generated agent settings pin the installed CLI version and launch its `mcp` command with the chosen target. CLI `0.6.0` launches MCP `0.7.0`. The bridge reads the OS credential or selected environment variable at startup and forwards it to MCP without putting the key value in agent files or command arguments. OS-store connections require the same OS user and access to the unlocked store; environment-mode connections require the selected variable in the agent's launch environment. GUI applications may not inherit terminal exports.
+Generated agent settings pin the installed CLI version and launch its `mcp` command with the chosen target. CLI `0.7.0` launches MCP `0.8.0`. The bridge reads the OS credential or selected environment variable at startup and forwards it to MCP without putting the key value in agent files or command arguments. OS-store connections require the same OS user and access to the unlocked store; environment-mode connections require the selected variable in the agent's launch environment. GUI applications may not inherit terminal exports.
 
-After upgrading the CLI or changing projects, rerun `init` for the same agents and scope, review the changes, then restart or reload the agents. Reruns preserve unrelated settings and edited skills; conflicting custom MCP entries require manual resolution. Check the agent's MCP tool list and make a small read to verify access. If a sandboxed CLI reports `CREDENTIAL_STORE_ERROR`, no server request was made. The agent can use the configured MCP connection after confirming that its endpoint and project match the CLI target; server authentication and permission failures must not be bypassed by switching connections. See the [agent setup reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.6.0/docs/agents.md) for configuration paths and per-agent reload instructions.
+After upgrading the CLI or changing projects, rerun `init` for the same agents and scope, review the changes, then restart or reload the agents. Reruns preserve unrelated settings and edited skills; conflicting custom MCP entries require manual resolution. Check the agent's MCP tool list and make a small read to verify access. If a sandboxed CLI reports `CREDENTIAL_STORE_ERROR`, no server request was made. The agent can use the configured MCP connection after confirming that its endpoint and project match the CLI target; server authentication and permission failures must not be bypassed by switching connections. See the [agent setup reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.7.0/docs/agents.md) for configuration paths and per-agent reload instructions.
 
 To launch the bridge directly from an MCP client's command configuration, use `lambdadb mcp`, adding `--write-tools` if needed. It is read-only by default and reserves stdout for MCP protocol traffic, so `--json` is not supported. The flag controls writes even if `LAMBDADB_MCP_ENABLE_WRITE_TOOLS` is set in the parent environment. See [MCP connection methods](/guides/get-started/use-with-mcp#connect-with-the-cli) for the distinction from launching the MCP package directly.
 
@@ -213,7 +213,7 @@ To launch the bridge directly from an MCP client's command configuration, use `l
 
 The CLI supports all 49 [fixed text analyzer presets](/guides/collections/choose-text-analyzers).
 
-For generated vectors, use the [native embedding configuration](/guides/collections/native-embeddings#collection-schema) in the same field-to-index map. To add fields later, pass the complete map to [`lambdadb branches update`](#update-a-branch-index-schema); the [schema update rules](/guides/collections/manage-collections#update-the-index-schema) apply. Each field in the map, including nested `objectIndexConfigs` children, accepts an optional [`description`](/guides/collections/index-types#field-descriptions); it is the only setting of an existing field that an update can change.
+For generated vectors, use the [native embedding configuration](/guides/collections/native-embeddings#collection-schema) in the same field-to-index map. To add fields later, pass the complete map to [`lambdadb branches update`](#update-a-branch-index-schema); the [schema update rules](/guides/collections/manage-collections#update-the-index-schema) apply. Each field in the map, including nested `objectIndexConfigs` children, accepts an optional [`description`](/guides/collections/index-types#field-descriptions); it is the only setting of an existing field that an update can change. A text field, at the top level or inside an object, takes `substringIndex: true` for [substring filters](/guides/search/substring) only in `collections create`; `"analyzers": []` with it makes the field filter-only. Describe results return the setting, so a map built from them keeps it on update.
 
 Choose a new collection name in your development project. Run these examples in a scratch directory. Create an index configuration file containing the field-to-index map, without an `indexConfigs` wrapper:
 
@@ -346,6 +346,8 @@ JSON
 lambdadb docs list --collection cli-demo-docs --ref branch:main --file list-sort.json --consistent-read --json
 ```
 
+With a [`substring` filter](/guides/search/substring#list-documents-with-a-substring-filter), a page can hold fewer documents than `--size`, or none, while `nextPageToken` is present; it is not the end of the list. `--all` and the next-page line of human output follow the token until it is absent.
+
 `sort` takes one to four objects, each mapping one field to `"asc"` or `"desc"`, and ascending document ID breaks ties; see [Sort and read pending writes](/guides/documents/list-data#sort-and-read-pending-writes). An empty `sort` is rejected before any request is sent; omit it or set it to `null` for the default order. A branch lists its published snapshot, and `--consistent-read` adds its pending writes, through `branch:NAME` or an alias that targets a branch; `--ref tag:NAME` with it is rejected before any request is sent. A tag, or an alias that targets one, also lists the writes the tag captured. A list that includes pending writes can return `429`.
 
 A page token is bound to the ref, `--size`, the file's contents, `--consistent-read`, and `--include-vectors` of the page that returned it. Continue with the same command plus `--page-token`, as the next-page line of human output prints it; a changed condition returns HTTP `400`, so start again from the first page instead. Use a tag created with `--as-of` for a stable export: between pages a branch can advance, an alias can be retargeted, and a tag can publish the writes it captured. `total` counts the page, not the collection.
@@ -361,7 +363,7 @@ JSONL
 lambdadb docs update --collection cli-demo-docs --branch main --file updates.jsonl --json
 ```
 
-`docs delete` takes exactly one selector: `--ids`, or a `--file` with `ids` or a `filter` in the query DSL plus an optional `partitionFilter`. Deletion runs without confirmation and is reported as accepted; deleted documents can remain visible until the write commits. Preview a filter with `docs list --file` using the same `filter` first.
+`docs delete` takes exactly one selector: `--ids`, or a `--file` with `ids` or a `filter` in the query DSL (`queryString`, `substring`, or a `bool` of them) plus an optional `partitionFilter`. Deletion runs without confirmation and is reported as accepted; deleted documents can remain visible until the write commits. Preview a filter with `docs list --file` using the same `filter` first.
 
 ```bash
 lambdadb docs delete --collection cli-demo-docs --branch main --ids doc-2 --json
@@ -527,7 +529,7 @@ Import and update report `accepted`, `failed`, `unknown`, and `notAttempted` cou
 
 For data commands, the shared network budget covers retries, pages, batches, and large-result downloads. Account, project, and usage commands apply `--timeout-ms` to each HTTP request; it does not bound browser approval, prompts, or project provisioning. Use `--timeout-ms 120000` for a longer request budget. Optional `--mode bulk` on `docs import` uses bulk ingestion, which never generates native embeddings; a record with a present source must supply its native vector directly. See [Bulk upsert data](/guides/documents/bulk-upsert-data).
 
-Management mutations are never retried automatically. An uncertain project creation or key issuance exits with code `5` and `data.state: "unknown"`; inspect the project list or named key in Console before retrying. See the [account command reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.6.0/docs/account.md) for session recovery.
+Management mutations are never retried automatically. An uncertain project creation or key issuance exits with code `5` and `data.state: "unknown"`; inspect the project list or named key in Console before retrying. See the [account command reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.7.0/docs/account.md) for session recovery.
 
 ## Next steps
 

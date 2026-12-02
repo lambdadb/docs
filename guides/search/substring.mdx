@@ -7,8 +7,6 @@ A `substring` clause matches documents whose text field contains a given string 
 
 [Query string search](/guides/search/query-string) splits text into terms with the field's analyzers and ranks matches. A substring filter compares the stored text instead: `Order #A-1024` matches only text that contains those characters in that order, and `efund` matches `refund`.
 
-The examples on this page are REST request bodies.
-
 ## Enable the substring index
 
 Set `substringIndex: true` on a `text` field when you create the collection. This request body for [creating a collection](/guides/collections/create-a-collection) enables it on three fields:
@@ -29,6 +27,76 @@ Set `substringIndex: true` on a `text` field when you create the collection. Thi
   }
 }
 ```
+
+The SDKs take the same setting on their text field index config: `substring_index` in Python, `substringIndex` in TypeScript, and `SubstringIndex` in Go. Fields under `objectIndexConfigs` are sent as written, so they use the REST names in every SDK. These snippets assume an initialized client, as in [Start with an SDK](/guides/get-started/quickstart); the Python snippet also imports `models` from `lambdadb`, and the Go snippets on this page import `fmt`, `log`, and `github.com/lambdadb/go-lambdadb/models/components`:
+
+<CodeGroup>
+
+```python Python
+client.collections.create(
+    collection_name="support-tickets",
+    index_configs={
+        "subject": models.IndexConfigsText(
+            type=models.TypeText.TEXT,
+            analyzers=[models.Analyzer.ENGLISH],
+            substring_index=True,
+        ),
+        "body": models.IndexConfigsText(
+            type=models.TypeText.TEXT, analyzers=[], substring_index=True
+        ),
+        "status": models.IndexConfigs(type=models.Type.KEYWORD),
+        "metadata": models.IndexConfigsObject(
+            type=models.TypeObject.OBJECT,
+            object_index_configs={"note": {"type": "text", "substringIndex": True}},
+        ),
+    },
+)
+```
+
+```typescript TypeScript
+await client.createCollection({
+  collectionName: "support-tickets",
+  indexConfigs: {
+    subject: { type: "text", analyzers: ["english"], substringIndex: true },
+    body: { type: "text", analyzers: [], substringIndex: true },
+    status: { type: "keyword" },
+    metadata: {
+      type: "object",
+      objectIndexConfigs: { note: { type: "text", substringIndex: true } },
+    },
+  },
+});
+```
+
+```go Go
+_, err := client.Collections.Create(ctx, lambdadb.CreateCollectionOptions{
+  CollectionName: "support-tickets",
+  IndexConfigs: map[string]components.IndexConfigsUnion{
+    "subject": components.CreateIndexConfigsUnionText(components.IndexConfigsText{
+      Type:           components.TypeTextText,
+      Analyzers:      []components.Analyzer{components.AnalyzerEnglish},
+      SubstringIndex: lambdadb.Bool(true),
+    }),
+    "body": components.CreateIndexConfigsUnionText(components.IndexConfigsText{
+      Type:           components.TypeTextText,
+      Analyzers:      []components.Analyzer{},
+      SubstringIndex: lambdadb.Bool(true),
+    }),
+    "status": components.CreateIndexConfigsUnionKeyword(components.IndexConfigs{Type: components.TypeKeyword}),
+    "metadata": components.CreateIndexConfigsUnionObject(components.IndexConfigsObject{
+      Type: components.TypeObjectObject,
+      ObjectIndexConfigs: map[string]any{
+        "note": map[string]any{"type": "text", "substringIndex": true},
+      },
+    }),
+  },
+})
+if err != nil {
+  log.Fatal(err)
+}
+```
+
+</CodeGroup>
 
 - `substringIndex` is allowed on `text` fields only, at the top level or inside an object. Sending it on any other field type, even as `false`, returns `400`. Omitting it, `false`, and `null` all leave the index off.
 - It works alongside `analyzers`. `subject` and `metadata.note` (which uses the default `["standard"]`) can be searched with query strings and filtered by substring. `body` sets `"analyzers": []`, so it is indexed for substring filters only and is not searchable with query strings.
@@ -90,6 +158,45 @@ An [extended list request](/guides/documents/list-data#extended-list-request) ac
 
 With a substring filter, a page can hold fewer than `size` documents, or none, while `nextPageToken` is present. The page ends early when checking candidates reaches the [verification budget](#limits-and-errors), and the token continues from where the check stopped. Keep requesting pages until `nextPageToken` is absent; a short or empty page is not the end of the list.
 
+The SDK page helpers do this for you: they repeat the request with each token until it is absent. Queries and filters are free-form in every SDK, so the clause is written as in REST:
+
+<CodeGroup>
+
+```python Python
+refund = {"substring": {"field": "body", "value": "refund", "ignoreCase": True}}
+for page in client.collection("support-tickets").docs.list_pages(size=100, filter_=refund):
+    print(len(page))
+```
+
+```typescript TypeScript
+const refund = { substring: { field: "body", value: "refund", ignoreCase: true } };
+for await (const page of client.collection("support-tickets").docs.listPages({ size: 100, filter: refund })) {
+  console.log(page.docs.length, page.nextPageToken ?? "last page");
+}
+```
+
+```go Go
+refund := map[string]any{"substring": map[string]any{"field": "body", "value": "refund", "ignoreCase": true}}
+it := client.Collection("support-tickets").Docs().ListIterator(ctx, &lambdadb.ListDocsOpts{
+  Size:   lambdadb.Int64(100),
+  Filter: refund,
+})
+for {
+  page, err := it.Next(ctx)
+  if err != nil {
+    log.Fatal(err)
+  }
+  if page == nil {
+    break
+  }
+  fmt.Println(len(page.Docs))
+}
+```
+
+</CodeGroup>
+
+Python's `list_pages` regroups the responses into pages of `size` documents. In TypeScript and Go, each page is one response and can be empty.
+
 ## Delete documents by substring
 
 A [delete by query](/guides/documents/delete-data#delete-documents-by-query) accepts a substring filter and deletes every matching document:
@@ -103,6 +210,12 @@ A [delete by query](/guides/documents/delete-data#delete-documents-by-query) acc
 ```
 
 Until the delete is indexed, reads that include pending writes check the documents it can remove, and that work counts toward the read's verification budget. A broad pending substring delete can make such reads return the verification error until indexing catches up.
+
+## Client compatibility
+
+Python SDK 0.18.0, TypeScript SDK 0.16.0, and Go SDK 0.12.0, the [recommended SDK releases](/reference/sdk/introduction#supported-sdk-versions), send the substring index setting when they create a collection and return it on collection, branch, tag, and alias reads. Earlier releases drop it from top-level text fields in both directions: a collection created through them has no substring index on those fields, and a schema update built from a read of such a field returns HTTP `400`. See the substring filter sections of the SDK guides for [Python](https://github.com/lambdadb/lambdadb-python-client/blob/v0.18.0/README.md#substring-filters), [TypeScript](https://github.com/lambdadb/lambdadb-typescript-client/blob/v0.16.0/README.md#substring-filters), and [Go](https://github.com/lambdadb/go-lambdadb/blob/v0.12.0/README.md#substring-filters).
+
+The [CLI](/guides/get-started/use-with-cli#create-a-collection-and-import-jsonl) 0.7.0 accepts `substringIndex` in index configuration files and `substring` clauses in query, list, and delete files. The [MCP server](/guides/get-started/use-with-mcp#optional-enable-write-tools) 0.8.0 accepts `substringIndex` in `lambdadb_create_collection` and the clause in `lambdadb_query_collection`, `lambdadb_list_docs`, and `lambdadb_delete_docs`. Earlier releases of both use an SDK that drops the setting.
 
 ## Limits and errors
 
