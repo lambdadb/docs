@@ -94,6 +94,7 @@
                 "pages": [
                   "guides/search/query-string",
                   "guides/search/boolean",
+                  "guides/search/substring",
                   "guides/search/vector",
                   "guides/search/sparse-vector",
                   "guides/search/hybrid"

@@ -41,7 +41,7 @@ For a field containing documents in several languages, or several languages with
 
 ## Configure your field
 
-Use lowercase names from the supported list. The server rejects duplicate analyzer names with HTTP 400, including case variants such as `["english", "English"]`. Omit `analyzers` for `["standard"]`, or provide at least one analyzer for a searchable text field; an empty list does not use the default.
+Use lowercase names from the supported list. The server rejects duplicate analyzer names with HTTP 400, including case variants such as `["english", "English"]`. Omit `analyzers` for `["standard"]`, or provide at least one analyzer for a searchable text field; an empty list does not use the default. A new text field with `"analyzers": []` must set `substringIndex: true`, which indexes it for [substring filters](/guides/search/substring) only; otherwise collection creation or the schema update returns HTTP 400.
 
 This `indexConfigs` fragment selects English analysis for `content`:
 
@@ -142,7 +142,7 @@ Set `analyzers` to `["chinese"]` or `["cjk"]` to evaluate each approach separate
 
 Neither `chinese` nor `cjk` automatically converts between Simplified and Traditional Chinese. A document containing only `图书` does not match a search for `圖書` with either analyzer. If you need cross-script matching, normalize documents and queries consistently in your application and evaluate the result on your data.
 
-`cjk` is not arbitrary substring search. By default, characters that participate in pairs are not also indexed individually. For example, `中国` produces `中国`, so searching for the single character `中` does not match that text. An isolated CJK character can still produce a single-character term.
+`cjk` is not arbitrary substring search; for that, use a [substring filter](/guides/search/substring). By default, characters that participate in pairs are not also indexed individually. For example, `中国` produces `中国`, so searching for the single character `中` does not match that text. An isolated CJK character can still produce a single-character term.
 
 For the underlying analysis behavior, see Lucene's [SmartChinese analyzer](https://lucene.apache.org/core/10_4_0/analysis/smartcn/org/apache/lucene/analysis/cn/smart/SmartChineseAnalyzer.html) and [CJK bigram filter](https://lucene.apache.org/core/10_4_0/analysis/common/org/apache/lucene/analysis/cjk/CJKBigramFilter.html).
 

@@ -17,6 +17,10 @@ See [reranking limits](/guides/get-started/limits#reranking) for candidate, fiel
 
 See [search limits](/guides/get-started/limits#search-and-reads) for field, bucket, and aggregation budgets, and [Limits and cost](/guides/search/facets#limits-and-cost) for narrowing requests and handling memory admission failures.
 
+## Substring filter limits
+
+See [search limits](/guides/get-started/limits#search-and-reads) for the value length and checking budgets, and [Limits and errors](/guides/search/substring#limits-and-errors) for how queries, lists, and pending deletes behave at those budgets.
+
 ## Large results
 
 When a response reaches the inline payload threshold, LambdaDB stores the returned documents separately and responds with HTTP `200`, `isDocsInline: false`, an empty `docs` array, and a presigned `docsUrl`. The [inline threshold](/guides/get-started/limits#search-and-reads) is not a total-result cap. Other query limits still apply.

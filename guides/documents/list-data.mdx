@@ -273,7 +273,7 @@ The extended list request body supports:
 | :------------- | :----------------------------------------------------------- | :------ | :------- | :------ |
 | size           | Max number of documents to return per page; see [page limits](/guides/get-started/limits#search-and-reads).         | integer |          | 100     |
 | pageToken      | Token for the next page of results.                          | string  |          |         |
-| filter         | Filter applied before pagination. Supports `queryString` and nested `bool` filters. | object  |          |         |
+| filter         | Filter applied before pagination. Supports `queryString`, [`substring`](/guides/search/substring), and nested `bool` filters. | object  |          |         |
 | partitionFilter | Restricts the request to matching partition values.         | object  |          |         |
 | sort           | Order by up to four `keyword`, `long`, `double`, or `datetime` fields, as objects of one field and `asc` or `desc`. See [Sort and read pending writes](#sort-and-read-pending-writes). | object[] |          | Ascending document ID |
 | consistentRead | Include the pending writes of a branch, or of an alias that targets a branch. A tag or an alias that targets a tag rejects `true`. | boolean |          | false   |
@@ -281,7 +281,8 @@ The extended list request body supports:
 | includeVectors | Indicates whether vector values are included in the response. | boolean |          | false   |
 | ref            | Branch, tag, or alias selector as `{ "kind": "...", "name": "..." }`. | object | | `main` branch |
 
-`filter` uses the same `queryString` and `bool` shapes as the query API. List filters do not run vector or ranking queries.
+`filter` uses the same `queryString`, `substring`, and `bool` shapes as the query API. List filters do not run vector or ranking queries.
+With a [substring filter](/guides/search/substring#list-documents-with-a-substring-filter), a page can hold fewer than `size` documents, or none, while `nextPageToken` is present; keep following the token until it is absent.
 Use `partitionFilter` only for collections configured with a partition field.
 Inside a `bool` filter, `occur` can be `filter`, `must`, `must_not`, or `should`; when omitted, it defaults to `should`.
 

@@ -71,6 +71,36 @@ class GuideExampleTest(unittest.TestCase):
         for creation in creations:
             validate(body("/branches", "post"), creation)
 
+    def test_substring_guide_matches_spec(self):
+        def body(path):
+            return SPEC["paths"][path]["post"]["requestBody"]["content"]["application/json"]["schema"]
+
+        def clauses(node):
+            if isinstance(node, dict):
+                if isinstance(node.get("substring"), dict):
+                    yield node["substring"]
+                for value in node.values():
+                    yield from clauses(value)
+            elif isinstance(node, list):
+                for value in node:
+                    yield from clauses(value)
+
+        create, query, listing, deletion = blocks("guides/search/substring.mdx")
+        validate(body("/collections"), create)
+        validate(REQUEST["schema"], query)
+        validate(body("/collections/{collectionName}/docs/list"), listing)
+        validate(body("/collections/{collectionName}/docs/delete"), deletion)
+        found = [clause for example in (query, listing, deletion) for clause in clauses(example)]
+        self.assertEqual(3, len(found))
+        for clause in found:
+            validate({"$ref": "#/components/schemas/SubstringFilter"}, clause)
+            # Every example filters a field that the example collection indexes for substrings.
+            config = {"objectIndexConfigs": create["indexConfigs"]}
+            for name in clause["field"].split("."):
+                config = config["objectIndexConfigs"][name]
+            self.assertEqual({"type": "text", "substringIndex": True},
+                             {key: config[key] for key in ("type", "substringIndex")})
+
     def test_collection_creation_guide_matches_spec(self):
         for guide in ("guides/collections/create-a-collection.mdx", "guides/get-started/quickstart.mdx"):
             created = [example for example in blocks(guide)

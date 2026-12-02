@@ -11,6 +11,7 @@ LambdaDB supports several search methods:
 
 * Search for exact values: search for exact values or ranges of numbers, dates, IPs, or strings.
 * Full-text search: use [query strings](/guides/search/query-string) and the field's configured [text analyzers](/guides/collections/choose-text-analyzers) to match unstructured text.
+* Substring filters: match text fields that contain an exact string, including spaces, punctuation, and parts of words, with a [substring filter](/guides/search/substring).
 * Vector search: use [dense vector queries](/guides/search/vector) with approximate nearest neighbor (ANN) retrieval, or [sparse vector queries](/guides/search/sparse-vector) with weighted terms or dimensions.
 * Hybrid search: combine two retrieval paths with [RRF, Min-Max, L2, or Bayesian fusion](/guides/search/hybrid).
 
@@ -28,7 +29,7 @@ Common parameters for the request body of a query are as follows:
 | query          | Query object (details in the [subsections](/guides/search/query-string)). Omit or use `null` to match all documents in the selected read scope. | object or null | | All documents |
 | candidateSize | Candidate budget for [Bayesian hybrid search](/guides/search/hybrid#bayesian-hybrid-query) without reranking; require `candidateSize >= size` within the [candidate limit](/guides/get-started/limits#search-and-reads). Omit for other queries or when using `rerank.candidateSize`. | integer | Bayesian without reranking | |
 | rerank | Optional native reranking after candidate merge; requires a scoring query and positive `size`, and cannot be combined with `sort`. Omitted or `null` preserves existing search behavior. | object or null | | |
-| facets         | Counts by keyword field value (see [Keyword facets](/guides/search/facets)). Supported with `queryString`, `bool` combinations of supported lexical queries, or no query. | object or null | | |
+| facets         | Counts by keyword field value (see [Keyword facets](/guides/search/facets)). Supported with `queryString`, `substring`, `bool` combinations of supported queries, or no query. | object or null | | |
 | includeVectors | Indicates whether vector values are included in the response | boolean |          | false   |
 | consistentRead | Determines the read consistency model: If set to true, then the operation uses strongly consistent reads; otherwise, the operation uses eventually consistent reads. | boolean |          | false   |
 | fields         | A list of field names to include and/or exclude in the result. Use dot notation (e.g., user.name) to specify nested fields. | object  |          |    |
