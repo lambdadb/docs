@@ -373,6 +373,36 @@
         "maxLength": 255,
         "description": "Optional free-form explanation of what the field holds, returned in collection reads so agents and SDK users can discover field meanings. It never affects indexing and can be added, changed, or cleared on an existing field without reindexing. On PATCH, omitting it or sending null keeps the stored description, an empty string clears it, and any other value replaces it. Not accepted on the server-managed id field."
       },
+      "SubstringFilter": {
+        "title": "SubstringFilter",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "value"
+        ],
+        "description": "The body of a substring clause, {\"substring\": {...}}, which matches documents whose string value of field contains value as a contiguous sequence of code points. It is valid in every clause position: bool clauses at any depth with any occur, knn filters, fusion subqueries, list filters, delete filters and queries with facets. It never contributes to the score. A read that would expand too many index terms returns 400 \"'substring' value matches too many index terms; use a longer value\", and one that would verify too many documents returns 400 \"'substring' filter needs to verify too many documents; add more selective filters or use a longer value\", with no partial results. In a document list, reaching the verification limit while the list filter is verified ends the page early instead (see nextPageToken); the index-term limit, and the verification of a pending delete that used a substring filter, still return 400. An unpaired surrogate in a document's text is matched as U+FFFD.",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "A text field with substringIndex; nested fields use a dotted path. Any other field returns 400 \"Field '<field>' has no 'substringIndex'; it can only be enabled when the collection is created\"."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "description": "The literal to find: a nonempty string of at most 8192 UTF-8 bytes, matched as is, including spaces, punctuation and line breaks. Otherwise 400 \"'substring' value must be a nonempty string of at most 8192 UTF-8 bytes\". A value with an unpaired surrogate returns 400 \"'substring' value must not contain unpaired surrogates\"."
+          },
+          "ignoreCase": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": false,
+            "description": "When true, both sides are compared after Unicode 16.0.0 simple case folding (CaseFolding.txt statuses C and S), one code point to one code point, without normalization or full folding. Omitted or null means false: code points are compared as they are."
+          }
+        }
+      },
       "IndexConfigs": {
         "title": "IndexConfigs",
         "type": "object",
@@ -390,7 +420,7 @@
                 "analyzers": {
                   "type": "array",
                   "uniqueItems": true,
-                  "description": "Fixed analyzer presets for text fields; custom pipelines and analyzer options are not supported. The keyword analyzer does not change a text field into a keyword field. All 49 preset names are supported. See the Choose text analyzers guide for compatible SDK and tool versions. Use the lowercase names listed below. Duplicate names, including case variants, are rejected with HTTP 400. Defaults to [\"standard\"] when omitted. Each selected analyzer indexes the field separately; language detection is not automatic. An empty array does not use the default. See the Choose text analyzers guide for language selection, configuration examples, and the tradeoffs of combining analyzers.",
+                  "description": "Fixed analyzer presets for text fields; custom pipelines and analyzer options are not supported. The keyword analyzer does not change a text field into a keyword field. All 49 preset names are supported. See the Choose text analyzers guide for compatible SDK and tool versions. Use the lowercase names listed below. Duplicate names, including case variants, are rejected with HTTP 400. Defaults to [\"standard\"] when omitted. Each selected analyzer indexes the field separately; language detection is not automatic. An empty array does not use the default; [] together with substringIndex: true is the filter-only form, which indexes the field for substring filters alone. A text field needs at least one index: on collection creation and for fields a PATCH adds, an empty array without substringIndex: true returns 400 \"Text field '<field>' must enable at least one index: a nonempty 'analyzers' list or 'substringIndex: true'\". Fields stored earlier with an empty array stay valid and are kept when other fields are added. See the Choose text analyzers guide for language selection, configuration examples, and the tradeoffs of combining analyzers.",
                   "items": {
                     "type": "string",
                     "enum": [
@@ -448,6 +478,14 @@
                   "default": [
                     "standard"
                   ]
+                },
+                "substringIndex": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "default": false,
+                  "description": "Builds an exact substring index for the substring filter (see SubstringFilter). Allowed on text fields only; on any other type, true or false returns 400 \"substringIndex is not allowed for <type> field type\". It can be enabled only when the collection is created: it cannot be added, changed or removed on an existing field, and a PATCH that adds a new field with it returns 400 \"'substringIndex' can only be enabled when the collection is created\". false or null is the same as omitting it."
                 },
                 "description": {
                   "$ref": "#/components/schemas/FieldDescription"
@@ -559,7 +597,10 @@
                 },
                 "objectIndexConfigs": {
                   "type": "object",
-                  "additionalProperties": true
+                  "description": "The fields inside the object. May be empty. The server validates each field by the rules of its type at every depth; see NestedIndexConfig.",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/NestedIndexConfig"
+                  }
                 },
                 "description": {
                   "$ref": "#/components/schemas/FieldDescription"
@@ -575,6 +616,67 @@
         },
         "minProperties": 1,
         "description": "Nonempty full schema. Collection updates preserve all existing fields and their settings while allowing new top-level fields and nested children at any depth. Removing or changing an existing field is rejected; only the optional description of a field may change. Collection responses include the server-managed top-level id field as {\"type\":\"keyword\"}. Requests may omit it or send exactly that configuration, so returned indexConfigs can be sent back unchanged; any other id configuration, id inside an object field, or other reserved internal field name is rejected."
+      },
+      "NestedIndexConfig": {
+        "title": "NestedIndexConfig",
+        "description": "A field inside an object field. The server applies the rules of the field's type at every depth, as for a top-level field. This schema states the settings that a vector or an object field does not take; the server returns 400 for them: \"Analyzers are not allowed for vector field type\", \"Object indexConfig is not allowed for vector field type\" and \"Analyzers are not allowed for object field type\".",
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "vector"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "analyzers"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "objectIndexConfigs"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "object"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "analyzers"
+                ]
+              },
+              "properties": {
+                "objectIndexConfigs": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/NestedIndexConfig"
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "PartitionConfig": {
         "title": "PartitionConfig",
@@ -2959,7 +3061,7 @@
                       "null"
                     ],
                     "additionalProperties": true,
-                    "description": "Filter applied before pagination. Supports queryString and nested bool filters. Vector and ranking query objects are not supported."
+                    "description": "Filter applied before pagination. Supports queryString, substring (see SubstringFilter) and nested bool filters. Vector and ranking query objects are not supported."
                   },
                   "partitionFilter": {
                     "$ref": "#/components/schemas/PartitionFilter"
@@ -3105,7 +3207,8 @@
                       }
                     },
                     "nextPageToken": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Present while more documents may follow. With a substring filter, a page can hold fewer than size documents, or none, while nextPageToken is present: the page ends early when verifying the filter reaches the server's limit. Follow the token until it is absent."
                     },
                     "isDocsInline": {
                       "type": "boolean",
@@ -4134,7 +4237,7 @@
                   "filter": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Query filter."
+                    "description": "Query filter: queryString, substring (see SubstringFilter) or a bool of them."
                   },
                   "partitionFilter": {
                     "$ref": "#/components/schemas/PartitionFilter"
@@ -4656,7 +4759,7 @@
                       "null"
                     ],
                     "additionalProperties": true,
-                    "description": "Query object. For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts with explicit type (text or image) and string value. Cohere accepts mixed parts, OpenAI one text part. A raw knn.queryVector is also accepted for native fields and skips inference. Each knn query requires exactly one non-null queryText, queryInputs or queryVector and has its own k from 1 to 1000, independent of size and candidateSize. Text and multimodal inputs require a native embedding vector field. queryInputs uses the same part, image and byte limits as document inputs. Each sparseVector.queryVector weight must be greater than 0 and at most 64; a weight outside that range returns 400. All automatic query inputs are prepared before the first provider call; Cohere preparation checks inference quota before retrieving images. Query structure and per-leg bounds are validated by the server. Omit or use null to match all documents. Facets support queryString and bool queries only; vector, sparse vector, and hybrid queries cannot be combined with facets. Bayesian fusion uses a top-level bayesian array of exactly two unboosted subqueries, with no nested fusion or boosts on Boolean descendants. See the Hybrid query guide for candidate budgets."
+                    "description": "Query object. For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts with explicit type (text or image) and string value. Cohere accepts mixed parts, OpenAI one text part. A raw knn.queryVector is also accepted for native fields and skips inference. Each knn query requires exactly one non-null queryText, queryInputs or queryVector and has its own k from 1 to 1000, independent of size and candidateSize. Text and multimodal inputs require a native embedding vector field. queryInputs uses the same part, image and byte limits as document inputs. Each sparseVector.queryVector weight must be greater than 0 and at most 64; a weight outside that range returns 400. All automatic query inputs are prepared before the first provider call; Cohere preparation checks inference quota before retrieving images. Query structure and per-leg bounds are validated by the server. Omit or use null to match all documents. A substring clause (see SubstringFilter) is accepted in any clause position. Facets support queryString, substring and bool queries only; vector, sparse vector, and hybrid queries cannot be combined with facets. Bayesian fusion uses a top-level bayesian array of exactly two unboosted subqueries, with no nested fusion or boosts on Boolean descendants. See the Hybrid query guide for candidate budgets."
                   },
                   "consistentRead": {
                     "$ref": "#/components/schemas/ConsistentRead"
