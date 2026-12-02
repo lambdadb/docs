@@ -57,6 +57,8 @@ This type is for full-text values, such as the body of an email or the descripti
 
 Choose one or more [supported analyzers](#supported-analyzers) for each text field. Omitting `analyzers` uses `["standard"]`. LambdaDB applies every analyzer you select; it does not automatically detect the language. See [Choose text analyzers](/guides/collections/choose-text-analyzers) for single-language and multilingual selection, configuration examples, and the tradeoffs of combining analyzers.
 
+To find documents whose text contains an exact string, such as an identifier or part of a word, also set `substringIndex: true` when you create the collection. It can only be enabled at creation; see [Substring filter](/guides/search/substring).
+
 <CodeGroup>
 
 ```python Python
@@ -342,6 +344,8 @@ The `sparseVector` type is designed for storing and indexing sparse vectors, whe
 
 JSON documents are hierarchical in nature: the document may contain inner objects which, in turn, may contain inner objects themselves. Internally, this document is indexed as a simple, flat list of key-value pairs. The fields within the object can be of any data type, including object. `objectIndexConfigs` should be specified in order to index the fields inside the object.
 
+Each field inside an object follows the rules of its own type at every depth, as a top-level field does. An `object` field does not take `analyzers`, and a `vector` field takes neither `analyzers` nor `objectIndexConfigs`; a collection create or schema update that sends them returns HTTP 400.
+
 <CodeGroup>
 
 ```python Python
@@ -542,7 +546,7 @@ LambdaDB supports 49 fixed presets for `text` fields. The recommended [SDK, CLI,
 
 All names select fixed presets through `analyzers`; custom pipelines, tokenizers, filters, stopword lists, and analyzer options are not configurable. The `keyword` analyzer on a `text` field does not provide the sorting or facet behavior of a `keyword` field type. `nepali`, `tamil`, and `telugu` are Lucene extensions, not shared Elasticsearch/OpenSearch analyzer support.
 
-Use the lowercase names above. Duplicate analyzer names, including case variants, are rejected with HTTP 400. Omit `analyzers` for the default, or select at least one analyzer; an empty list does not use the default. See [Choose text analyzers](/guides/collections/choose-text-analyzers) before combining analyzers or migrating an existing field.
+Use the lowercase names above. Duplicate analyzer names, including case variants, are rejected with HTTP 400. Omit `analyzers` for the default, or select at least one analyzer; an empty list does not use the default. When you create a collection or add a text field, `"analyzers": []` is accepted only together with `substringIndex: true`, which indexes the field for [substring filters](/guides/search/substring) alone; otherwise the request returns HTTP 400. Fields stored earlier with an empty list remain valid. See [Choose text analyzers](/guides/collections/choose-text-analyzers) before combining analyzers or migrating an existing field.
 
 <Note>
 

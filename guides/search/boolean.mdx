@@ -11,7 +11,7 @@ When used within a bool query array, each object can contain:
 
 | Parameter | Description                    | Type   | Required | Default |
 |:----------|:-------------------------------|:-------|:---------|:--------|
-| `queryString`, `knn`, `sparseVector`, or `bool` | One query-type key directly on the clause; do not add a `query` wrapper | object or array | ✓ | |
+| `queryString`, `knn`, `sparseVector`, [`substring`](/guides/search/substring), or `bool` | One query-type key directly on the clause; do not add a `query` wrapper | object or array | ✓ | |
 | occur     | Boolean occurrence type        | string |          | should  |
 | boost     | Score multiplier for relevance | float  |          | 1.0     |
 
