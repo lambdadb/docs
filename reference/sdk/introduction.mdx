@@ -26,22 +26,22 @@ To connect to a project, create your first collection, and run a search, see [St
 
 ## SDK and tool versions
 
-The examples cover the stable SDK releases below. These SDKs support data versioning, all 49 [text analyzer presets](/guides/collections/choose-text-analyzers), [keyword facets](/guides/search/facets), [native reranking](/guides/search/native-reranking) with the `typesafe` and `cohere` providers, [Bayesian hybrid search](/guides/search/hybrid#bayesian-hybrid-query), [native embeddings](/guides/collections/native-embeddings) with text and image `sources`, [index field descriptions](/guides/collections/index-types#field-descriptions), [substring indexes and filters](/guides/search/substring), [consistent reads](/guides/data-versioning/branches-tags-aliases#consistent-reads) through an alias that targets a branch, and the current [query, fetch, and list limits](/guides/get-started/limits#search-and-reads). The tools listed below support their respective workflows; see their guides for available operations and limits:
+The examples cover the stable SDK releases below. These SDKs support data versioning, all 49 [text analyzer presets](/guides/collections/choose-text-analyzers), [keyword facets](/guides/search/facets), [native reranking](/guides/search/native-reranking) with the `typesafe` and `cohere` providers, [Bayesian hybrid search](/guides/search/hybrid#bayesian-hybrid-query), [subquery scores](/guides/search/hybrid#return-subquery-scores) for hybrid queries, [native embeddings](/guides/collections/native-embeddings) with text and image `sources`, [index field descriptions](/guides/collections/index-types#field-descriptions), [substring indexes and filters](/guides/search/substring), [consistent reads](/guides/data-versioning/branches-tags-aliases#consistent-reads) through an alias that targets a branch, and the current [query, fetch, and list limits](/guides/get-started/limits#search-and-reads). The tools listed below support their respective workflows; see their guides for available operations and limits:
 
 | Client or tool | Release covered | Guide |
 | :------------- | :------------------ | :---- |
-| Python SDK | [0.18.0](https://pypi.org/project/lambdadb/0.18.0/) | [Python SDK guide](https://github.com/lambdadb/lambdadb-python-client/blob/v0.18.0/README.md) |
-| JavaScript/TypeScript SDK | [0.16.0](https://www.npmjs.com/package/@functional-systems/lambdadb/v/0.16.0) | [JavaScript/TypeScript SDK guide](https://github.com/lambdadb/lambdadb-typescript-client/blob/v0.16.0/README.md) |
-| Go SDK | [0.12.0](https://github.com/lambdadb/go-lambdadb/releases/tag/v0.12.0) | [Go SDK guide](https://github.com/lambdadb/go-lambdadb/blob/v0.12.0/README.md) |
-| LambdaDB CLI | [0.7.0](https://github.com/lambdadb/lambdadb-cli/releases/tag/v0.7.0) | [Use the CLI](/guides/get-started/use-with-cli) |
-| LambdaDB MCP server | [0.8.0](https://github.com/lambdadb/lambdadb-mcp/releases/tag/v0.8.0) | [Use the MCP server](/guides/get-started/use-with-mcp) |
+| Python SDK | [0.19.0](https://pypi.org/project/lambdadb/0.19.0/) | [Python SDK guide](https://github.com/lambdadb/lambdadb-python-client/blob/v0.19.0/README.md) |
+| JavaScript/TypeScript SDK | [0.17.0](https://www.npmjs.com/package/@functional-systems/lambdadb/v/0.17.0) | [JavaScript/TypeScript SDK guide](https://github.com/lambdadb/lambdadb-typescript-client/blob/v0.17.0/README.md) |
+| Go SDK | [0.13.0](https://github.com/lambdadb/go-lambdadb/releases/tag/v0.13.0) | [Go SDK guide](https://github.com/lambdadb/go-lambdadb/blob/v0.13.0/README.md) |
+| LambdaDB CLI | [0.8.0](https://github.com/lambdadb/lambdadb-cli/releases/tag/v0.8.0) | [Use the CLI](/guides/get-started/use-with-cli) |
+| LambdaDB MCP server | [0.9.0](https://github.com/lambdadb/lambdadb-mcp/releases/tag/v0.9.0) | [Use the MCP server](/guides/get-started/use-with-mcp) |
 | Migration CLI | [0.1.9](https://github.com/lambdadb/lambdadb-migration/releases/tag/v0.1.9) | [Migrations](/guides/migrations/overview) |
 
 Installation guides use the latest stable releases; pin a version when reproducibility matters and verify compatibility before upgrading.
 
 The LambdaDB CLI has a smaller [document-list page limit](/guides/get-started/use-with-cli#cli-limits) than the API; use pagination or `--all` for more. The Migration CLI is intended for migration workflows.
 
-Python SDK 0.18.0 requires Python **3.10–3.13**. Go SDK 0.12.0 requires Go **1.22 or later**. The CLI and MCP server require Node.js **22.14.0 or later**. Update the specific client or tool you use; updating an application's SDK does not update a separately installed CLI, MCP server, or Migration CLI.
+Python SDK 0.19.0 requires Python **3.10–3.13**. Go SDK 0.13.0 requires Go **1.22 or later**. The CLI and MCP server require Node.js **22.14.0 or later**. Update the specific client or tool you use; updating an application's SDK does not update a separately installed CLI, MCP server, or Migration CLI.
 
 ### Search and embedding configuration
 
@@ -55,6 +55,8 @@ For Bayesian queries, select the candidate budget field based on whether reranki
 | Go SDK | `QueryInput.CandidateSize` | `RerankConfig.CandidateSize` |
 
 Without reranking, the budget is required and must satisfy `1 <= size <= candidateSize` within the [candidate limit](/guides/get-started/limits#search-and-reads). With reranking, omit the top-level field; the rerank budget defaults to `max(50, size)` and must satisfy the same bounds. `knn.k` remains independent. See the [complete Bayesian requests](/guides/search/hybrid#bayesian-hybrid-query) for both forms. Existing search defaults are unchanged.
+
+To [return subquery scores](/guides/search/hybrid#return-subquery-scores) with a hybrid query, pass `include_subquery_scores=True` and read `subquery_scores` in Python, `includeSubqueryScores: true` and `subqueryScores` in TypeScript, or `IncludeSubqueryScores: lambdadb.Bool(true)` and `SubqueryScores` (`[]*float64`) in Go. An entry outside a subquery's candidates is `None`, `null`, or `nil`.
 
 Configure [native embeddings](/guides/collections/native-embeddings#collection-schema) with an `embedding` block on a vector field. Its `sources` list holds `EmbeddingSource` objects in every SDK.
 
@@ -72,9 +74,9 @@ A text field's [substring index](/guides/search/substring#enable-the-substring-i
 
 Start with the [SDK examples](/guides/data-versioning/branches-tags-aliases#use-the-sdks) to create a branch, write to it, and read from a selected ref. The language-specific guides cover tags, aliases, pagination, and bulk uploads.
 
-- [Python data versioning](https://github.com/lambdadb/lambdadb-python-client/blob/v0.18.0/docs/sdks/versioning/README.md)
-- [TypeScript data versioning](https://github.com/lambdadb/lambdadb-typescript-client/blob/v0.16.0/docs/data-versioning.md)
-- [Go data versioning](https://github.com/lambdadb/go-lambdadb/blob/v0.12.0/docs/sdks/versioning/README.md)
+- [Python data versioning](https://github.com/lambdadb/lambdadb-python-client/blob/v0.19.0/docs/sdks/versioning/README.md)
+- [TypeScript data versioning](https://github.com/lambdadb/lambdadb-typescript-client/blob/v0.17.0/docs/data-versioning.md)
+- [Go data versioning](https://github.com/lambdadb/go-lambdadb/blob/v0.13.0/docs/sdks/versioning/README.md)
 
 Python also provides async methods. JavaScript/TypeScript uses promises and async iterators, and Go uses `context.Context`.
 
