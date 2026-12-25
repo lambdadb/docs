@@ -68,7 +68,7 @@ LambdaDB validates the following source and image limits before calling the embe
 | :------- | :---- | :-------------------- |
 | Embedding source mappings | 1–16 per vector field | OpenAI accepts exactly one text source; Cohere accepts text and image sources |
 | Cohere input parts | 16 text/image parts per input after expanding image arrays | Input is rejected when expansion exceeds the limit |
-| Cohere images | 8 per input; 1 MiB total decoded image bytes per input; 4,194,304 pixels per image | Applies to document and query inputs; see [image input rules](/guides/collections/native-embeddings#image-inputs). Image embedding is [temporarily unavailable](/guides/collections/native-embeddings#image-embedding-status) |
+| Cohere images | 8 per input; 1 MiB total decoded image bytes per input; 4,194,304 pixels per image | Applies to document and query inputs; see [image input rules](/guides/collections/native-embeddings#image-inputs) |
 
 Provider token and model context limits also apply. See [text input limits](/guides/collections/native-embeddings#text-input-limits) for those budgets and how to split long inputs.
 
