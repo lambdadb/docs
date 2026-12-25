@@ -9,7 +9,7 @@ Use `lambdadb` to sign in, list organizations, create and select projects, view 
 
 ## Install
 
-This guide covers CLI `0.7.0`. Install the latest stable release using one method, and check `command -v lambdadb` before switching package managers.
+This guide covers CLI `0.8.0`. Install the latest stable release using one method, and check `command -v lambdadb` before switching package managers.
 
 <Tabs>
   <Tab title="npm">
@@ -203,9 +203,9 @@ lambdadb init --non-interactive --agents codex,claude --scope project \
 
 Supply the key securely before running. Non-interactive setup applies the requested file plan without prompts; it does not log in or issue a key. In a non-TTY session or with `--json`, `init` requires `--non-interactive`.
 
-Generated agent settings pin the installed CLI version and launch its `mcp` command with the chosen target. CLI `0.7.0` launches MCP `0.8.0`. The bridge reads the OS credential or selected environment variable at startup and forwards it to MCP without putting the key value in agent files or command arguments. OS-store connections require the same OS user and access to the unlocked store; environment-mode connections require the selected variable in the agent's launch environment. GUI applications may not inherit terminal exports.
+Generated agent settings pin the installed CLI version and launch its `mcp` command with the chosen target. CLI `0.8.0` launches MCP `0.9.0`. The bridge reads the OS credential or selected environment variable at startup and forwards it to MCP without putting the key value in agent files or command arguments. OS-store connections require the same OS user and access to the unlocked store; environment-mode connections require the selected variable in the agent's launch environment. GUI applications may not inherit terminal exports.
 
-After upgrading the CLI or changing projects, rerun `init` for the same agents and scope, review the changes, then restart or reload the agents. Reruns preserve unrelated settings and edited skills; conflicting custom MCP entries require manual resolution. Check the agent's MCP tool list and make a small read to verify access. If a sandboxed CLI reports `CREDENTIAL_STORE_ERROR`, no server request was made. The agent can use the configured MCP connection after confirming that its endpoint and project match the CLI target; server authentication and permission failures must not be bypassed by switching connections. See the [agent setup reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.7.0/docs/agents.md) for configuration paths and per-agent reload instructions.
+After upgrading the CLI or changing projects, rerun `init` for the same agents and scope, review the changes, then restart or reload the agents. Reruns preserve unrelated settings and edited skills; conflicting custom MCP entries require manual resolution. Check the agent's MCP tool list and make a small read to verify access. If a sandboxed CLI reports `CREDENTIAL_STORE_ERROR`, no server request was made. The agent can use the configured MCP connection after confirming that its endpoint and project match the CLI target; server authentication and permission failures must not be bypassed by switching connections. See the [agent setup reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.8.0/docs/agents.md) for configuration paths and per-agent reload instructions.
 
 To launch the bridge directly from an MCP client's command configuration, use `lambdadb mcp`, adding `--write-tools` if needed. It is read-only by default and reserves stdout for MCP protocol traffic, so `--json` is not supported. The flag controls writes even if `LAMBDADB_MCP_ENABLE_WRITE_TOOLS` is set in the parent environment. See [MCP connection methods](/guides/get-started/use-with-mcp#connect-with-the-cli) for the distinction from launching the MCP package directly.
 
@@ -312,6 +312,8 @@ lambdadb query --collection semantic-docs --ref branch:main --file bayesian-quer
 ```
 
 Without reranking, supply top-level `candidateSize` with `1 <= size <= candidateSize` within the [candidate limit](/guides/get-started/limits#search-and-reads). With reranking, omit that field and use `rerank.candidateSize`. No separate fusion flags are needed; existing search defaults are unchanged.
+
+Add `"includeSubqueryScores": true` to any hybrid query file to [return subquery scores](/guides/search/hybrid#return-subquery-scores). The scores appear next to `score` in JSON and human output.
 
 ### Select collections and refs
 
@@ -529,7 +531,7 @@ Import and update report `accepted`, `failed`, `unknown`, and `notAttempted` cou
 
 For data commands, the shared network budget covers retries, pages, batches, and large-result downloads. Account, project, and usage commands apply `--timeout-ms` to each HTTP request; it does not bound browser approval, prompts, or project provisioning. Use `--timeout-ms 120000` for a longer request budget. Optional `--mode bulk` on `docs import` uses bulk ingestion, which never generates native embeddings; a record with a present source must supply its native vector directly. See [Bulk upsert data](/guides/documents/bulk-upsert-data).
 
-Management mutations are never retried automatically. An uncertain project creation or key issuance exits with code `5` and `data.state: "unknown"`; inspect the project list or named key in Console before retrying. See the [account command reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.7.0/docs/account.md) for session recovery.
+Management mutations are never retried automatically. An uncertain project creation or key issuance exits with code `5` and `data.state: "unknown"`; inspect the project list or named key in Console before retrying. See the [account command reference](https://github.com/lambdadb/lambdadb-cli/blob/v0.8.0/docs/account.md) for session recovery.
 
 ## Next steps
 
