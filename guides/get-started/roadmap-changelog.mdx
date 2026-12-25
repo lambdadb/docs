@@ -20,6 +20,7 @@ Last updated: December 25, 2026
 
 ### December 2026
 
+- Image embedding with Cohere models is [temporarily unavailable](/guides/collections/native-embeddings#image-embedding-status): writes and queries that need an image embedded return HTTP 400. Text inputs and vectors you supply yourself still work.
 - Hybrid queries can [return each subquery's score before fusion](/guides/search/hybrid#return-subquery-scores), so applications can filter, calibrate, or diagnose results. Supported by the API, the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).
 - Added [substring filters](/guides/search/substring) to find documents whose text field contains an exact string, including spaces, punctuation, and parts of words, on text fields created with `substringIndex: true`. Supported by the API, the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).
 - Collection creation and schema updates now return HTTP 400 for index settings that have no effect: a new [text field](/guides/collections/index-types#text) with an empty `analyzers` list and no `substringIndex: true`, `analyzers` on an [object or vector field](/guides/collections/index-types#object), and `objectIndexConfigs` on a vector field. Fields stored earlier with an empty `analyzers` list remain valid.

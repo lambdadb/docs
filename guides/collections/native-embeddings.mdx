@@ -5,6 +5,12 @@ description: Configure native embedding vector fields in LambdaDB, including sup
 
 Native embeddings let LambdaDB generate vector values from fields in your documents and store them in a `vector` field. Sources can be text, or text and images with a multimodal model.
 
+<a id="image-embedding-status" />
+
+<Warning>
+Image embedding is temporarily unavailable. A write or query that needs an image embedded returns HTTP `400` with the message `Image embedding is temporarily disabled`, and a rejected write stores none of its documents. Text inputs and vectors you supply yourself still work, and stored vectors remain searchable. The image instructions on this page apply when image embedding is available again.
+</Warning>
+
 Choose the provider and model in the field's `embedding` configuration. LambdaDB handles:
 
 - provider credentials
@@ -48,7 +54,7 @@ Define a vector field with an `embedding` block to let LambdaDB generate its vec
 }
 ```
 
-A Cohere field can combine several text and image sources into one vector. Source fields do not need their own index configs; `photos` below is stored but not indexed:
+A Cohere field can combine several text and image sources into one vector. Source fields do not need their own index configs; `photos` below is stored but not indexed. Image embedding is [temporarily unavailable](#image-embedding-status):
 
 ```json
 {
@@ -138,6 +144,8 @@ OpenAI token budgets follow its [embedding input contract](https://developers.op
 These limits apply to source text and query text, independently of LambdaDB's request and document byte limits. LambdaDB sends source strings to the provider without automatic chunking or truncation. Split long documents into separate records with stable chunk IDs before writing them, and count tokens using the selected model's tokenizer. When writing many long records, use smaller upsert or update batches to stay within the provider's combined token limit.
 
 ### Image inputs
+
+Image embedding is [temporarily unavailable](#image-embedding-status).
 
 Image sources are available with Cohere models. Each value is either a public HTTPS URL that LambdaDB downloads, or a data URI with base64 content, such as `data:image/png;base64,...`. Supported formats are PNG, JPEG, GIF, and WebP. Images are downloaded and decoded while the write or query is prepared; they are not stored by LambdaDB, and the document keeps the original URL or data URI.
 
