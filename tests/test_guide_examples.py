@@ -34,9 +34,14 @@ class GuideExampleTest(unittest.TestCase):
             validate(RESPONSE["schema"], example)
 
     def test_hybrid_guide_matches_spec(self):
-        example = blocks("guides/search/hybrid.mdx")[0]
-        self.assertEqual(REQUEST["examples"]["bayesianHybrid"]["value"], example)
-        validate(REQUEST["schema"], example)
+        examples = blocks("guides/search/hybrid.mdx")
+        self.assertEqual(REQUEST["examples"]["bayesianHybrid"]["value"], examples[0])
+        validate(REQUEST["schema"], examples[0])
+        request, response = examples[-2:]
+        self.assertEqual(REQUEST["examples"]["hybridSubqueryScores"]["value"], request)
+        self.assertEqual(RESPONSE["examples"]["hybridSubqueryScores"]["value"], response)
+        validate(REQUEST["schema"], request)
+        validate(RESPONSE["schema"], response)
 
     def test_native_embedding_guide_matches_spec(self):
         examples = blocks("guides/collections/native-embeddings.mdx")

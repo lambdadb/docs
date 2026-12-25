@@ -4813,6 +4813,14 @@
                     "minimum": 1,
                     "maximum": 1000,
                     "description": "Required for top-level Bayesian fusion without rerank: 1 <= size <= candidateSize <= 1000. Controls retrieval and calibration depth per signal, independently of final size and each knn.k. With rerank, omit this field and use rerank.candidateSize. Other query types must omit it. Null is treated as omitted; query semantics and the cross-field size bound are validated by the server."
+                  },
+                  "includeSubqueryScores": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "default": false,
+                    "description": "Omitted or null means false. Set to true to return subqueryScores, the retrieval score of each hybrid subquery, with every document. Requires a top-level hybrid query (rrf, bayesian, mm, or l2); other queries return 400. Also returns 400 when a subquery gives a candidate a score that is not a finite number, which extreme boosts or stored sparse vector values can cause. Does not change which documents are returned, their order, or their other scores. The added scores count toward the response size, so a response near the inline limit can return docsUrl instead of inline docs."
                   }
                 },
                 "additionalProperties": false,
@@ -5021,6 +5029,31 @@
                     }
                   }
                 },
+                "hybridSubqueryScores": {
+                  "summary": "Hybrid search that returns each subquery's retrieval score",
+                  "value": {
+                    "size": 3,
+                    "candidateSize": 30,
+                    "includeSubqueryScores": true,
+                    "query": {
+                      "bayesian": [
+                        {
+                          "knn": {
+                            "field": "bodyEmbedding",
+                            "queryText": "What is the refund policy?",
+                            "k": 30
+                          }
+                        },
+                        {
+                          "queryString": {
+                            "query": "refund policy",
+                            "defaultField": "body"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 "bayesianReranking": {
                   "summary": "Bayesian fusion followed by native reranking",
                   "value": {
@@ -5120,6 +5153,16 @@
                           "retrievalScore": {
                             "type": "number",
                             "description": "Original retrieval/fusion score, present only when reranking was applied. A sibling of score and doc, not a field inside doc. Omitted when reranking is not requested, is skipped, or falls back; preserve original precision."
+                          },
+                          "subqueryScores": {
+                            "type": "array",
+                            "items": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "description": "Present only when includeSubqueryScores is true, including when reranking is applied, skipped, or falls back. A sibling of score and doc with one entry per hybrid subquery, in request order. Each entry is the score that the subquery gave the document before fusion normalized, weighted, or ranked it, so the subquery's own boost is not applied, while boosts inside a bool subquery are. Null means that the document is outside the candidates retrieved for that subquery, not that it does not match; numeric zero is a computed score. Scales differ between subqueries: knn scores are from 0 to 1, as (1 + cosine similarity) / 2 or 1 / (1 + squared euclidean distance), while text and sparse vector scores have no fixed upper bound and are not comparable between queries."
                           }
                         },
                         "required": [
@@ -5134,7 +5177,7 @@
                     },
                     "docsUrl": {
                       "type": "string",
-                      "description": "Presigned download URL when isDocsInline is false. GET the complete URL without forwarding the LambdaDB API key. Returns a JSON array of result items, not an object with a docs field. Applied reranking preserves score and retrievalScore in each downloaded envelope; rerank metadata stays in the top-level response."
+                      "description": "Presigned download URL when isDocsInline is false. GET the complete URL without forwarding the LambdaDB API key. Returns a JSON array of result items, not an object with a docs field. Applied reranking preserves score and retrievalScore in each downloaded envelope, as does subqueryScores when requested; rerank metadata stays in the top-level response."
                     },
                     "facets": {
                       "type": "object",
@@ -5262,6 +5305,50 @@
                               0.5,
                               0.6
                             ]
+                          }
+                        }
+                      ],
+                      "isDocsInline": true
+                    }
+                  },
+                  "hybridSubqueryScores": {
+                    "summary": "Subquery scores in request order, null outside a subquery's candidates",
+                    "value": {
+                      "took": 12,
+                      "maxScore": 0.99144,
+                      "total": 3,
+                      "docs": [
+                        {
+                          "collection": "articles",
+                          "score": 0.99144,
+                          "subqueryScores": [
+                            0.69587,
+                            2.39289
+                          ],
+                          "doc": {
+                            "id": "doc-1"
+                          }
+                        },
+                        {
+                          "collection": "articles",
+                          "score": 0.89231,
+                          "subqueryScores": [
+                            0.61234,
+                            null
+                          ],
+                          "doc": {
+                            "id": "doc-2"
+                          }
+                        },
+                        {
+                          "collection": "articles",
+                          "score": 0.86124,
+                          "subqueryScores": [
+                            null,
+                            3.10245
+                          ],
+                          "doc": {
+                            "id": "doc-3"
                           }
                         }
                       ],

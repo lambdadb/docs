@@ -11,7 +11,7 @@ LambdaDB supports `rrf` (Reciprocal Rank Fusion), `mm` (min-max), `l2` (L2 norm)
 
 <Info>
 
-  Hybrid fusion scores are in [0,1], but they are not relevance probabilities. The highest returned score is not necessarily 1.
+  Hybrid fusion scores are in [0,1], but they are not relevance probabilities. The highest returned score is not necessarily 1. To get each subquery's score before fusion, [return subquery scores](#return-subquery-scores).
 
 </Info>
 
@@ -253,3 +253,46 @@ This example uses Reciprocal Rank Fusion to balance text and vector search resul
 <Warning>
 The final returned documents may not include the requested number of documents from the `knn` query. This is because the scores of documents returned solely from other queries may be higher than those of the top k documents returned from the `knn`.
 </Warning>
+
+## Return subquery scores
+
+A fused `score` ranks the results of one query. It is not suited to comparing results between queries: Bayesian fusion calibrates on each query's candidates, `mm` and `l2` normalize over them, and `rrf` uses only ranks. To filter, calibrate, or diagnose results in your application, set `includeSubqueryScores` to `true` and read the score that each subquery gave a document before fusion:
+
+```json
+{
+  "size": 3,
+  "candidateSize": 30,
+  "includeSubqueryScores": true,
+  "query": {
+    "bayesian": [
+      { "knn": { "field": "bodyEmbedding", "queryText": "What is the refund policy?", "k": 30 } },
+      { "queryString": { "query": "refund policy", "defaultField": "body" } }
+    ]
+  }
+}
+```
+
+Each result then has `subqueryScores` next to `score`, with one entry per subquery in request order. Here the first entry is the `knn` score and the second is the `queryString` score:
+
+```json
+{
+  "took": 12,
+  "maxScore": 0.99144,
+  "total": 3,
+  "docs": [
+    { "collection": "articles", "score": 0.99144, "subqueryScores": [0.69587, 2.39289], "doc": { "id": "doc-1" } },
+    { "collection": "articles", "score": 0.89231, "subqueryScores": [0.61234, null], "doc": { "id": "doc-2" } },
+    { "collection": "articles", "score": 0.86124, "subqueryScores": [null, 3.10245], "doc": { "id": "doc-3" } }
+  ],
+  "isDocsInline": true
+}
+```
+
+- `null` means that the document is outside the candidates retrieved for that subquery. It does not mean that the document does not match the subquery. A numeric zero is a computed score.
+- Subqueries score on different scales. A `knn` score is from 0 to 1: `(1 + cosine similarity) / 2` for `cosine` fields and `1 / (1 + squared distance)` for `euclidean` fields. `queryString` and `sparseVector` scores have no fixed upper bound and are not comparable between queries.
+- The `mm` and `l2` weights in a subquery's own `boost` are not applied to its entry. Boosts inside a `bool` subquery are.
+- With [native reranking](/guides/search/native-reranking), including when it is skipped or falls back, each document keeps its `subqueryScores`.
+
+The option does not change which documents are returned, their order, or their other scores. The added scores count toward the response size, so a response near the [inline threshold](/guides/search/limits#large-results) can return `docsUrl` instead of inline `docs`.
+
+The request returns HTTP 400 when `includeSubqueryScores` is `true` for a query that is not a top-level hybrid query, or when a subquery gives a candidate a score that is not a finite number, which extreme boosts or stored sparse vector values can cause.
