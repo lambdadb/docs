@@ -89,6 +89,6 @@ See [native reranking](/guides/search/native-reranking) for supported inputs, pr
 
 The Free plan has a 2 GB physical storage quota and monthly allowances for reads, writes, and inference. See [Understanding costs](/guides/costs/understanding-costs#plans) for details. Moving to a paid plan does not remove document, request, or model input limits.
 
-HTTP `429` can mean request throttling, too much pending data for a consistent read, temporary facet memory exhaustion, or provider-call admission exhaustion. Follow the error message: waiting for indexing differs from reducing concurrency. Honor `Retry-After` when present. An individual facet request over its memory budget returns `400`; an inference quota failure returns `403`. See [Errors and retries](/reference/api/introduction#errors-and-retries).
+HTTP `429` can mean request throttling, too much pending data for a consistent read, temporary facet memory exhaustion, or provider-call admission exhaustion. Follow the error message: waiting for indexing differs from reducing concurrency. Honor `Retry-After` when present. An individual facet request over its memory budget returns `400`; exceeding a project's read, write, storage, or inference quota returns `403`. See [Errors and retries](/reference/api/introduction#errors-and-retries).
 
 For tool-specific caps, see [CLI limits](/guides/get-started/use-with-cli#cli-limits) and the [MCP transport limit](/guides/get-started/use-with-mcp#transport-limit). Client limits apply in addition to service limits.

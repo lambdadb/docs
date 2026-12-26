@@ -9,7 +9,7 @@ Search retrieves documents stored in LambdaDB collections. A search query, or qu
 
 LambdaDB supports several search methods:
 
-* Search for exact values: search for exact values or ranges of numbers, dates, IPs, or strings.
+* Search for exact values: search for exact values or ranges of numbers, dates, or strings.
 * Full-text search: use [query strings](/guides/search/query-string) and the field's configured [text analyzers](/guides/collections/choose-text-analyzers) to match unstructured text.
 * Substring filters: match text fields that contain an exact string, including spaces, punctuation, and parts of words, with a [substring filter](/guides/search/substring).
 * Vector search: use [dense vector queries](/guides/search/vector) with approximate nearest neighbor (ANN) retrieval, or [sparse vector queries](/guides/search/sparse-vector) with weighted terms or dimensions.
@@ -28,6 +28,7 @@ Common parameters for the request body of a query are as follows:
 | size           | The number of results to return, within the [query limit](/guides/get-started/limits#search-and-reads), or 0 when at least one facet is requested. Omitted or `null` uses the default. | integer or null | | 10 |
 | query          | Query object (details in the [subsections](/guides/search/query-string)). Omit or use `null` to match all documents in the selected read scope. | object or null | | All documents |
 | candidateSize | Candidate budget for [Bayesian hybrid search](/guides/search/hybrid#bayesian-hybrid-query) without reranking; require `candidateSize >= size` within the [candidate limit](/guides/get-started/limits#search-and-reads). Omit for other queries or when using `rerank.candidateSize`. | integer | Bayesian without reranking | |
+| includeSubqueryScores | Return the score that each subquery of a [hybrid query](/guides/search/hybrid#return-subquery-scores) gave a document before fusion. Setting it to `true` for any other query returns HTTP `400`. | boolean | | false |
 | rerank | Optional native reranking after candidate merge; requires a scoring query and positive `size`, and cannot be combined with `sort`. Omitted or `null` preserves existing search behavior. | object or null | | |
 | facets         | Counts by keyword field value (see [Keyword facets](/guides/search/facets)). Supported with `queryString`, `substring`, `bool` combinations of supported queries, or no query. | object or null | | |
 | includeVectors | Indicates whether vector values are included in the response | boolean |          | false   |
@@ -62,7 +63,7 @@ Common parameters for the request body of a query are as follows:
   LambdaDB is eventually consistent by default, so there can be a slight delay before new or changed documents are visible to queries.
   If your application requires strong (read-after-write) consistency, set `consistentRead` (or `consistent_read` in Python) to `true` when querying a branch directly or through an alias that currently targets a branch, at the expense of potential higher latency and cost. Tag reads and an alias that targets a tag reject `consistentRead: true`.
 
-  This overlays eligible pending writes; pending bulk imports remain invisible until committed. A pending payload above the consistent-read limit returns `429`. See [Consistent reads](/guides/data-versioning/branches-tags-aliases#consistent-reads).
+  This overlays eligible pending writes; pending bulk imports remain invisible until committed. A pending payload that reaches the consistent-read limit returns `429`. See [Consistent reads](/guides/data-versioning/branches-tags-aliases#consistent-reads).
 
 </Note>
 
@@ -79,7 +80,7 @@ Query results are returned in the following format:
 | isDocsInline | Whether `docs` is included inline in the REST response | boolean |
 | docsUrl | Presigned download URL when `isDocsInline` is `false` | string |
 
-`total` counts the returned documents even when they are delivered through `docsUrl`; it is not a count of every document matching the query. A document's `score` can be omitted when the query does not compute one. Applied reranking uses `score` for the final evaluation value in [0,1] and adds the original search score as `retrievalScore` alongside `doc`. Fallback preserves search scores and omits `retrievalScore`. Check `rerank.status` before interpreting scores; evaluation scores are not relevance probabilities. See [Reranking responses](/guides/search/native-reranking#read-the-response).
+`total` counts the returned documents even when they are delivered through `docsUrl`; it is not a count of every document matching the query. A document's `score` can be omitted when the query does not compute one. Applied reranking uses `score` for the final evaluation value in [0,1] and adds the original search score as `retrievalScore` alongside `doc`. With `includeSubqueryScores: true`, each result of a hybrid query also has `subqueryScores` alongside `score`. Fallback preserves search scores and omits `retrievalScore`. Check `rerank.status` before interpreting scores; evaluation scores are not relevance probabilities. See [Reranking responses](/guides/search/native-reranking#read-the-response).
 
 Large results may be returned through `docsUrl` instead of inline `docs`. See [Large results](/guides/search/limits#large-results) for REST download instructions and SDK behavior.
 

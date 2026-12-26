@@ -6,7 +6,7 @@ description: Reference for LambdaDB's nine index types — text, keyword, vector
 LambdaDB currently supports nine types of indexes. Note that the whole document is stored as is regardless of its existence in index configurations, but being stored does not necessarily mean it is searchable.
 
 <Warning>
-The dot (.) character cannot be used as a field name, and you can only add indexes to existing collections. Modifying or deleting existing indexes is not supported; only a field's optional [`description`](#field-descriptions) can change after creation.
+Indexed field names cannot contain a dot (`.`). The names `id`, `_walId`, `_doc`, `_collection_document_ordinal`, `_collection_document_ordinal_key`, `_vector_placement`, and `_values` are reserved. You can only add indexes to existing collections. Modifying or deleting existing indexes is not supported; only a field's optional [`description`](#field-descriptions) can change after creation.
 </Warning>
 
 ## Field descriptions
@@ -165,7 +165,7 @@ This type is for a double-precision 64-bit IEEE 754 floating point number, restr
 
 ## boolean
 
-`boolean` indexes accept JSON true and false values, but can also accept strings which are interpreted as either true or false.
+`boolean` indexes accept only JSON `true` and `false`. A string such as `"true"` returns HTTP `400`.
 
 <CodeGroup>
 
@@ -219,7 +219,7 @@ print(dt.isoformat(timespec="seconds"))
 
 The `vector` type indexes dense vectors of numeric values. `vector` indexes are primarily used for k-nearest neighbor (kNN) search. The vector type does not support aggregations or sorting. You add a vector field as an array of numeric values.
 
-A kNN search finds the k nearest vectors to a query vector, as measured by a similarity metric. Dense vector fields support the `cosine` and `euclidean` similarity metrics within the [dimension limits](/guides/get-started/limits#collections-and-schema). For caller-provided vector fields, metric names are case-sensitive; omitting `similarity` selects `cosine`. Document and query vectors must match the field's dimensions and contain only finite numbers. Cosine vectors must have nonzero magnitude.
+A kNN search finds the k nearest vectors to a query vector, as measured by a similarity metric. Dense vector fields support the `cosine` and `euclidean` similarity metrics within the [dimension limits](/guides/get-started/limits#collections-and-schema). For caller-provided vector fields, metric names are case-sensitive; omitting `similarity` selects `cosine`. Document and query vectors must match the field's dimensions and contain only finite numbers. Both must also contain at least one nonzero value, for either metric.
 
 LambdaDB supports two vector field modes:
 
@@ -322,7 +322,7 @@ For native embedding vector fields:
 
 ## sparseVector
 
-The `sparseVector` type is designed for storing and indexing sparse vectors, where most elements are zero or missing. Unlike dense vectors, sparse vectors only store non-zero values along with their corresponding indexes. `sparseVector` type only supports the `dot_product` distance metric.
+The `sparseVector` type is designed for storing and indexing sparse vectors, where most elements are zero or missing. Unlike dense vectors, sparse vectors only store non-zero values along with their corresponding indexes. `sparseVector` type only supports the `dot_product` distance metric. A stored value must have at least one entry, and every weight must be greater than 0; otherwise the write returns HTTP `400`.
 
 <CodeGroup>
 
@@ -342,7 +342,7 @@ The `sparseVector` type is designed for storing and indexing sparse vectors, whe
 
 ## object
 
-JSON documents are hierarchical in nature: the document may contain inner objects which, in turn, may contain inner objects themselves. Internally, this document is indexed as a simple, flat list of key-value pairs. The fields within the object can be of any data type, including object. `objectIndexConfigs` should be specified in order to index the fields inside the object.
+JSON documents are hierarchical in nature: the document may contain inner objects which, in turn, may contain inner objects themselves. Internally, this document is indexed as a simple, flat list of key-value pairs. The fields within the object can be of any data type, including object. `objectIndexConfigs` is required, and only the fields it lists are indexed. A value of an `object` field must be a single object; an array of objects returns HTTP `400`.
 
 Each field inside an object follows the rules of its own type at every depth, as a top-level field does. An `object` field does not take `analyzers`, and a `vector` field takes neither `analyzers` nor `objectIndexConfigs`; a collection create or schema update that sends them returns HTTP 400.
 
