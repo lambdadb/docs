@@ -30,7 +30,7 @@ On `text` fields, ordinary search terms are processed using the field's configur
 | Parameter    | Description                              | Type     | Required | Default |
 |:-------------|:-----------------------------------------|:---------|:---------|:--------|
 | query        | Query string                             | string   | ✓        |         |
-| defaultField | Default field name to apply query        | string   | When any term has no field, or with `skipSyntax: true` |         |
+| defaultField | Default field name to apply query. Required when any term has no field, or with `skipSyntax: true` | string   |          |         |
 | skipSyntax   | Process the input without parsing query syntax (except the `*:*` match-all request) | boolean  |          | false   |
 
 <Note>
