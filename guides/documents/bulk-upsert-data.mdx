@@ -290,6 +290,8 @@ The cURL headers show the current `type` and `headers` response values. Always s
 
 ### Upload retries
 
+The upload URL is valid for up to 30 minutes after it is issued. If it expires before the upload starts, object storage rejects the PUT; request a new URL.
+
 The signed upload is create-only (`If-None-Match: *`). Uploading again to an object that already exists can return `412` from object storage. This is not a LambdaDB JSON error. Acquire a new URL for a new upload attempt rather than blindly repeating the same PUT. If the upload or completion outcome is uncertain, verify the prior outcome before automatically submitting another import.
 
 For browser uploads, the target deployment's CORS configuration must allow the returned signed headers. Use the returned `httpMethod` and enforce `sizeLimitBytes`.

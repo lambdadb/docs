@@ -28,6 +28,12 @@ It is built using one or more boolean clauses, each clause with a typed occurren
 
 For example, two `should` clauses match documents satisfying either clause. Adding a `filter` changes that behavior: the filter determines which documents can match, and the `should` clauses only affect their scores. Use `must` when a clause must match even alongside a filter. These rules apply independently at each nested `bool` level.
 
+<Warning>
+
+A `bool` whose only clauses are `must_not` matches no documents, and so does a query string with only excluded terms, such as `NOT status:archived`. To return everything except the excluded documents, add a match-all `filter` clause. This applies to queries, `knn.filter`, list filters, and delete filters, and at each nested `bool` level.
+
+</Warning>
+
 ### Boost
 
 Boost values that are less than 1.0 will give less importance to this query compared to other ones
@@ -61,6 +67,30 @@ The examples are query objects. Place them under the request body's top-level `q
 
 The `filter` requires `node_type:NODE`. The optional `should` clause boosts matching `content:LambdaDB` documents; it does not require every returned document to contain that term. Use `occur: "must"` for that clause if both conditions must match.
 
+### Exclude documents
+
+Return every document except those with `status:archived`:
+
+```json
+{
+  "bool": [
+    {
+      "queryString": {
+        "query": "*:*"
+      },
+      "occur": "filter"
+    },
+    {
+      "queryString": {
+        "query": "status:archived"
+      },
+      "occur": "must_not"
+    }
+  ]
+}
+```
+
+Keep `*:*` in its own clause. Combining it with other terms in one query string, such as `*:* AND NOT status:archived`, returns HTTP `400`.
 
 ### Boolean query with boost
 

@@ -171,6 +171,8 @@ Input validation and native embedding generation complete before the merged docu
 
 ## Concurrent updates and cost
 
+Include each ID at most once in a request. Entries with the same ID are not combined: each is merged into the stored document separately, the last one replaces the others, and their changes are lost even though the request returns `202 Accepted`.
+
 Update is a read-modify-write operation without a document-version precondition. Concurrent requests can read the same earlier document and submit different replacements, overwriting each other's changes even when they update different fields. Serialize writes to the same document when preserving concurrent changes matters.
 
 The internal strongly consistent fetch is billed as read usage in addition to the update's write usage. See [Write usage](/guides/costs/understanding-costs#write-usage).

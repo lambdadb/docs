@@ -193,9 +193,13 @@ Pass `branch` to write to a branch other than `main`. These snippets reuse the c
 
 The write is accepted on that branch only. Read it back with a `ref` that selects the branch; see [Read from a ref](/guides/data-versioning/branches-tags-aliases#read-from-a-ref).
 
+## Validation
+
+LambdaDB validates every document before it accepts the request. If one document is invalid, the request returns HTTP `400` and none of its documents are written. Omit an indexed field that has no value instead of sending `null`, which is rejected. See [Index types](/guides/collections/index-types) for the values each type accepts.
+
 ## IDs and retries
 
-The acceptance response does not return auto-generated IDs. If you need to fetch, update, delete, or retry a document later, assign its ID before sending the request. Repeating an upsert without an ID can create another document with a new ID.
+The acceptance response does not return auto-generated IDs. If you need to fetch, update, delete, or retry a document later, assign its ID before sending the request. Repeating an upsert without an ID can create another document with a new ID. The SDKs [retry failed writes by default](/reference/api/introduction#sdk-retries), so this can happen without a retry in your code.
 
 Keep the same ID, branch, and partition-field value when replaying a write. An upsert replaces the entire document with that ID on the selected branch, so replaying an older payload can overwrite newer changes.
 

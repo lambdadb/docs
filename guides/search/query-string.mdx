@@ -16,7 +16,7 @@ On `text` fields, ordinary search terms are processed using the field's configur
 | Phrase search | `"hello world"` | Match an exact phrase. |
 | Field search | `title:LambdaDB` | Target a specific field. |
 | Boolean logic and grouping | `title:database AND (serverless OR managed)` | Combine required, optional, and excluded clauses. |
-| Wildcards | `vector*` | Match terms by prefix or pattern. |
+| Wildcards | `vector*` | Match terms by prefix or pattern. A term cannot start with `*` or `?`. |
 | Proximity search | `"serverless database"~4` | Match words that occur near each other. |
 | Regular expression | `/vec(tor\|tors)/` | Match terms using a regular expression. |
 | Fuzzy term matching | `lambdadb~2` | Match terms within an edit distance. |
@@ -30,14 +30,25 @@ On `text` fields, ordinary search terms are processed using the field's configur
 | Parameter    | Description                              | Type     | Required | Default |
 |:-------------|:-----------------------------------------|:---------|:---------|:--------|
 | query        | Query string                             | string   | ✓        |         |
-| defaultField | Default field name to apply query        | string   |          |         |
+| defaultField | Default field name to apply query        | string   | When any term has no field, or with `skipSyntax: true` |         |
 | skipSyntax   | Process the input without parsing query syntax (except the `*:*` match-all request) | boolean  |          | false   |
 
 <Note>
   
-  A query to a collection with `object` field type requires special handling.
+  Address a field inside an `object` field by its dotted path, for example `metadata.note:refund`.
 
 </Note>
+
+### Syntax that returns an error
+
+These forms return HTTP `400`:
+
+| Form | Use instead |
+|:-----|:------------|
+| Leading wildcard, such as `title:*base` | A regular expression, such as `title:/.*base/`, or a [substring filter](/guides/search/substring) |
+| Field-exists check, such as `status:*` | `status:[* TO *]`, for `keyword`, `long`, `double`, and `datetime` fields. It matches nothing on a `text` field |
+| Comparison operator, such as `price:>10` | A [range](#range-query), such as `price:{10 TO *]` |
+| Unquoted negative number, such as `price:-5` | `price:"-5"`. Negative range bounds need no quotes |
 
 ## Examples
 
@@ -268,6 +279,19 @@ Range queries work with the following field types:
 {
   "queryString": {
     "query": "{2024-03-10T09:15:45Z TO 2024-03-10T09:15:46Z}",
+    "defaultField": "datetime"
+  }
+}
+```
+
+`datetime` bounds need a full timestamp with a time zone. A date alone, such as `2024-03-10`, returns HTTP `400`.
+
+To match one exact `datetime` value, use it as both bounds. A plain term such as `datetime:"2024-03-10T09:15:45Z"` returns no documents and no error:
+
+```json
+{
+  "queryString": {
+    "query": "[2024-03-10T09:15:45Z TO 2024-03-10T09:15:45Z]",
     "defaultField": "datetime"
   }
 }

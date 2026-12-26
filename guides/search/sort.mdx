@@ -121,6 +121,10 @@ When multiple sort fields are specified, the sorting is applied in the order the
 
 </Note>
 
+## Missing values
+
+A missing `long`, `double`, or `datetime` value sorts as zero (`1970-01-01T00:00:00Z` for `datetime`), so an ascending sort puts documents without the field before those with positive values. To leave them out, add a `filter` clause that requires the field, such as `price:[* TO *]`. Missing `keyword` values follow the rules below.
+
 ## Keyword array sorting
 
 For `keyword` arrays, ascending order selects the smallest indexed value and descending order selects the largest. For example, `["a", "z"]` sorts using `"a"` in ascending order and `"z"` in descending order. Single values follow the same ordering. Values use Unicode code point order, without analysis, locale collation, or case folding.
