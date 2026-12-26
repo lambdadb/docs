@@ -17,13 +17,13 @@ Qdrant models searchable records as **points** made of an `id`, one or more vect
 | Point ID | Document `id` | Numeric Qdrant IDs are converted to strings. UUID IDs remain the same string value. |
 | Unnamed dense vector | `vector` field | The generated mapping uses `dense` as the default target field. |
 | Named dense vector | `vector` field | Each Qdrant named vector maps to its own LambdaDB vector field. |
-| Sparse vector | `sparseVector` field | Qdrant `indices` and `values` arrays are converted to a LambdaDB sparse object. |
-| Payload | Document fields | Payload fields are flattened by default. Indexed payload fields become LambdaDB index configs. |
-| Payload index | `indexConfigs` field | Supported types include `keyword`, `text`, `long`, `double`, `boolean`, `datetime`, and `object`. |
+| Sparse vector | `sparseVector` field | Qdrant `indices` and `values` arrays are converted to a LambdaDB sparse object. The `idf` modifier is not migrated. |
+| Payload | Document fields | Each top-level payload key becomes a document field. Nested objects stay nested. |
+| Payload index | `indexConfigs` field | Indexes on top-level keys become `keyword`, `text`, `long`, `double`, `boolean`, or `datetime` indexes. An index on a nested key needs [a collection you create yourself](#nested-payload-fields). Geo indexes are not supported; remove their entries from the mapping. |
 
 <Warning>
 
-Qdrant multi-vectors and Manhattan distance collections require workload-specific review. The CLI detects them and rejects the default migration path instead of silently creating a misleading LambdaDB schema.
+Qdrant multi-vectors and Manhattan distance collections require workload-specific review. The CLI rejects a Manhattan mapping before it writes anything. For multi-vectors, the inventory only prints a warning and the dry run passes; the migration then creates the target collection and stops at the first point that has a multi-vector. Do not start a run for a collection that uses them.
 
 </Warning>
 
@@ -79,20 +79,16 @@ mapping:
       targetField: sparse
   payload:
     mode: flatten
-    rename:
-      metadata.url: metadata_url
     indexConfigs:
       tenant_id:
         type: keyword
       title:
         type: text
-      metadata_url:
-        type: keyword
   ids:
     targetField: id
 ```
 
-Review the generated mapping before running the migration. In particular, check vector dimensions, vector similarities, payload index types, renamed dotted fields, and the target collection name.
+Review the generated mapping before running the migration. In particular, check vector dimensions, vector similarities, payload index types, [indexes on nested payload keys](#nested-payload-fields), and the target collection name. Then check your payload for [source values that stop a migration](/guides/migrations/overview#source-values-that-stop-a-migration), which the dry run does not detect.
 
 <Note>
 
@@ -317,6 +313,36 @@ For Qdrant sparse vectors, the CLI converts `indices` and `values` to an object 
 }
 ```
 
+The CLI copies the stored weights. It does not migrate or report Qdrant's `idf` modifier, and LambdaDB ranks by the dot product of the stored and query weights. If your collection uses the modifier, include IDF in the weights you store or send, and compare rankings before cutover.
+
+### Nested payload fields
+
+The CLI keeps a nested payload object as it is, so `{"metadata": {"url": "..."}}` becomes a `metadata` field that contains an object. For a Qdrant payload index on `metadata.url`, the generated mapping adds an index named `metadata_url`. No migrated document has that field, so a filter on it matches nothing.
+
+To filter on a nested key, [create the collection](/guides/collections/create-a-collection) before the migration with an [`object` index](/guides/collections/index-types#object) next to your vector and other payload indexes:
+
+```json
+{
+  "collectionName": "articles",
+  "indexConfigs": {
+    "dense": { "type": "vector", "dimensions": 1536, "similarity": "cosine" },
+    "sparse": { "type": "sparseVector" },
+    "tenant_id": { "type": "keyword" },
+    "title": { "type": "text" },
+    "metadata": {
+      "type": "object",
+      "objectIndexConfigs": {
+        "url": { "type": "keyword" }
+      }
+    }
+  }
+}
+```
+
+The mapping file cannot create this index, because the CLI ignores `objectIndexConfigs`. Run the migration with `--migration.create-collection=false`, then query the key by its path, such as `metadata.url:"https://example.com/a"`.
+
+An `object` index accepts a single object. If the payload holds an array of objects under that key, do not index it.
+
 ## Reduce application changes with SDK compatibility
 
 To use LambdaDB's Python or TypeScript Qdrant compatibility client, [prepare the vector mapping before importing](/guides/migrations/qdrant/qdrant-sdk-compatibility#prepare-the-migration-mapping). The generated mapping uses `dense` for unnamed vectors and the normalized source names for named vectors. The adapters expect `_qdrant_vector` and `_qdrant_vector_<name>`, respectively.
@@ -440,7 +466,7 @@ Use field types intentionally:
 | Floating-point range or sorting | `double` |
 | Date/time range or sorting | `datetime` |
 | Boolean flags | `boolean` |
-| Nested JSON kept as a searchable object | `object` |
+| Nested JSON kept as a searchable object | `object`, in [a collection you create yourself](#nested-payload-fields) |
 
 ## Rewrite hybrid search
 
@@ -544,10 +570,10 @@ You can also combine lexical and vector relevance:
 ## Common gotchas
 
 - **IDs**: LambdaDB document IDs are strings. Numeric Qdrant IDs are converted to strings during migration.
-- **Field names**: LambdaDB field names cannot contain dots. The generated mapping renames dotted Qdrant payload keys, such as `metadata.url` to `metadata_url`.
+- **Field names**: Indexed LambdaDB field names cannot contain dots. The CLI renames a payload key that itself contains a dot, such as `metadata.url` to `metadata_url`. It does not flatten [nested payload objects](#nested-payload-fields).
 - **Schema**: Qdrant can store payload without deciding every searchable field up front. In LambdaDB, decide which fields need indexes before migration.
 - **Bulk writes**: Choose regular or bulk upsert based on the [request and document limits](/guides/get-started/limits#requests-and-documents); enforce the returned `sizeLimitBytes` for bulk uploads. Bulk does not generate native embeddings: documents with a present embedding source must supply the vector. See [bulk embedding rules](/guides/collections/native-embeddings#bulk-upsert).
-- **Sparse vectors**: Qdrant sparse vectors use separate `indices` and `values`; LambdaDB uses object key-value pairs.
+- **Sparse vectors**: Qdrant sparse vectors use separate `indices` and `values`; LambdaDB uses object key-value pairs and does not apply an `idf` modifier.
 - **Multi-vectors**: Qdrant multi-vectors store matrices for late-interaction models. Plan and validate these workloads separately.
 - **Consistency**: LambdaDB uses eventual reads by default, but supports `consistentRead` for strong read-after-write checks. The CLI validation uses strongly consistent sample fetches. For bulk upsert, allow time for documents to become visible after indexing completes.
 

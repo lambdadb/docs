@@ -23,7 +23,7 @@ Use LambdaDB native APIs directly when:
 - You need LambdaDB-specific query features such as lexical plus vector hybrid search.
 - You want the clearest long-term API surface after migration.
 
-Dense vectors must fit the [dimension limits](/guides/get-started/limits#collections-and-schema). Use Qdrant `Cosine` or `Euclid` for the supported LambdaDB metrics. The compatibility clients map `Dot` to `dot_product`, which the server rejects for dense fields; `max_inner_product` is not a native API workaround. Changing to cosine can change ranking when vector magnitudes carry information. See [dense-vector requirements](/guides/collections/index-types#vector).
+Dense vectors must fit the [dimension limits](/guides/get-started/limits#collections-and-schema). Use Qdrant `Cosine` or `Euclid` for the supported LambdaDB metrics. The compatibility clients reject `Dot` before they send a request, because LambdaDB does not support it for dense fields; `max_inner_product` is not a native API workaround. Changing to cosine can change ranking when vector magnitudes carry information. See [dense-vector requirements](/guides/collections/index-types#vector).
 
 ## Install
 
@@ -191,11 +191,11 @@ const results = await client.queryPoints("articles", {
 | Upload points | `upload_points()` | `uploadPoints()` / `upload_points()` | Batches points through upsert. |
 | Upload collection | `upload_collection()` | `uploadCollection()` / `upload_collection()` | Converts vectors, IDs, and payload arrays into points. |
 | Query | `query_points()` | `queryPoints()` / `query_points()` | Dense vector query plus supported payload filters. Always sends `consistentRead: true`; a Qdrant `consistency` argument is ignored with a warning. |
-| Query alias | `search()` | `query()` / `search()` | TypeScript `query()` supports Qdrant JS-style `filter`, `with_payload`, and `with_vector`. |
+| Query alias | `search()` | `query()` / `search()` | TypeScript `query()` supports Qdrant JS-style `filter`, `with_payload`, and `with_vector`. It ignores `using`, `offset`, and `score_threshold` with a console warning, so use `queryPoints()` to search a named vector. |
 | Retrieve | `retrieve()` | `retrieve()` | Uses strongly consistent LambdaDB fetches. |
 | Delete points | `delete()` | `delete()` | Pass point IDs, or a non-empty [supported filter](#filter-support) in Python 0.17.1+ or TypeScript 0.15.1+. |
 | Scroll | `scroll()` | `scroll()` | Supports filtered scroll with payload and vector response selectors. Maps to LambdaDB document listing without the consistent-read option, so on a branch recent writes can be missing until they are committed. Returned offsets are LambdaDB page tokens, not Qdrant point-id offsets. |
-| Count | `count()` | `count()` | Unfiltered collection count only. |
+| Count | `count()` | `count()` | Unfiltered collection count only. TypeScript ignores a Qdrant JS-style `filter` with a console warning and returns the count of the whole collection. |
 
 ## Data mapping
 

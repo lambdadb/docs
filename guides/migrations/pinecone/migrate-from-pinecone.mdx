@@ -14,10 +14,10 @@ Pinecone vector-API records contain an `id`, dense `values` and/or `sparse_value
 | Pinecone data | LambdaDB target | Migration behavior |
 |:--------------|:----------------|:-------------------|
 | Serverless index | Collection | Migrate one Pinecone index or namespace into one LambdaDB collection. |
-| Namespace | Migration scope | Pass `--pinecone.namespace` to migrate a single namespace. The namespace name is not added to documents automatically. |
+| Namespace | Migration scope | One run reads one namespace. Pass `--pinecone.namespace` to choose it; without the flag, the CLI reads only the default namespace. The namespace name is not added to documents automatically. |
 | Record ID | Document `id` | Pinecone record IDs are copied as LambdaDB string document IDs. |
 | Dense vector values | `vector` field | The generated mapping uses `dense` as the target field for standard dense indexes. |
-| Sparse vector values | `sparseVector` field | Pinecone `indices` and `values` arrays are converted to a LambdaDB sparse object. |
+| Sparse vector values | `sparseVector` field | Pinecone `indices` and `values` arrays are converted to a LambdaDB sparse object. Records in a dense index that also have `sparse_values` need [an index you add to the mapping](#dense-index-with-sparse-values). |
 | Metadata | Document fields | Metadata fields are flattened by default. Dotted field names are normalized, for example `metadata.url` to `metadata_url`. |
 | Metadata indexing | `payload.indexConfigs` | Pinecone metadata index settings are not currently introspected. Add LambdaDB index configs for fields you need to query or sort. |
 | Integrated embedding indexes | Stored vectors and metadata | The CLI migrates stored vector values and metadata, not Pinecone hosted model configuration. |
@@ -104,6 +104,7 @@ Review the generated mapping before running the migration. In particular:
 - Add `payload.indexConfigs` for metadata fields that must be searchable or sortable in LambdaDB.
 - Check dense vector dimensions and similarity.
 - Check normalized dotted metadata fields.
+- Check your metadata for [source values that stop a migration](/guides/migrations/overview#source-values-that-stop-a-migration), such as a field named `id`; the dry run does not detect them.
 - Decide whether one Pinecone namespace should become one LambdaDB collection, or whether you should run multiple scoped migrations.
 
 For example, add indexes for metadata fields used by filters:
@@ -134,6 +135,18 @@ mapping:
         type: keyword
   ids:
     targetField: id
+```
+
+<a id="dense-index-with-sparse-values" />
+
+If records in a dense index also have `sparse_values`, the CLI writes them to a field named `sparse`, but the generated mapping has no index for it, so sparse queries on the field return HTTP `400`. Add the index before the first run. Put it under `payload.indexConfigs`; mapping validation rejects an entry under `sparseVectors` that the inventory does not list:
+
+```yaml
+mapping:
+  payload:
+    indexConfigs:
+      sparse:
+        type: sparseVector
 ```
 
 For a Pinecone sparse index, the generated mapping includes a sparse vector field:
@@ -179,7 +192,7 @@ lambdadb-migration pinecone \
 
 ## Step 5: Run the migration
 
-Run the migration with validation enabled:
+Run the migration with validation enabled. Pinecone lists at most 100 IDs per page and the CLI reads 500 records per batch by default, so set `--migration.batch-size 100`:
 
 ```bash
 lambdadb-migration pinecone \
@@ -191,6 +204,7 @@ lambdadb-migration pinecone \
   --lambdadb.collection articles \
   --mapping-file pinecone-inventory.yaml \
   --migration.write-mode bulk \
+  --migration.batch-size 100 \
   --migration.validate \
   --migration.validation-report validation-report.json
 ```
@@ -220,6 +234,7 @@ lambdadb-migration pinecone \
   --lambdadb.api-key "$LAMBDADB_PROJECT_API_KEY" \
   --lambdadb.collection articles \
   --mapping-file pinecone-inventory.yaml \
+  --migration.batch-size 100 \
   --migration.validate \
   --migration.validation-report validation-report.json \
   --migration.query-overlap
@@ -261,6 +276,7 @@ lambdadb-migration pinecone \
   --lambdadb.collection articles-tenant-a \
   --mapping-file pinecone-tenant-a.yaml \
   --migration.write-mode bulk \
+  --migration.batch-size 100 \
   --migration.checkpoint-path .lambdadb-migration/checkpoints/tenant-a
 ```
 
@@ -563,16 +579,16 @@ Use field types intentionally:
 | Floating-point range or sorting | `double` |
 | Date/time range or sorting | `datetime` |
 | Boolean flags | `boolean` |
-| Nested JSON kept as a searchable object | `object` |
+| Lists of strings | `keyword` |
 
 ## Common gotchas
 
 - **Serverless only**: Pinecone's `list` endpoint is supported only for Serverless indexes. The CLI depends on vector listing, then fetches listed records by ID.
-- **Namespaces**: Run one migration per namespace. If the namespace itself matters in LambdaDB, use separate target collections or add namespace metadata in Pinecone before migration.
+- **Namespaces**: Run one migration per namespace, each into its own collection. Pinecone can store the same ID in several namespaces; if you migrate them into one collection, the later document overwrites the earlier one. If the namespace itself matters in a shared collection, make the IDs unique and add namespace metadata in Pinecone before migration.
 - **Metadata indexes**: Pinecone metadata index settings are not introspected. Add LambdaDB `payload.indexConfigs` manually for fields used in filters or sorting.
 - **Field names**: LambdaDB field names cannot contain dots. Dotted Pinecone metadata keys are normalized during migration, such as `metadata.url` to `metadata_url`.
 - **Integrated embeddings**: Pinecone hosted model configuration is not migrated. The CLI migrates stored vector values. Use [LambdaDB native embeddings](/guides/migrations/overview#generate-embeddings-from-migrated-text) when you want LambdaDB to generate embeddings from migrated text or image fields.
-- **Hybrid shape**: Pinecone supports multiple hybrid patterns. Validate whether your workload uses a single dense index with `sparse_values`, separate dense and sparse indexes, or a document-schema index before choosing the target LambdaDB schema.
+- **Hybrid shape**: Pinecone supports multiple hybrid patterns. Validate whether your workload uses a single dense index with [`sparse_values`](#dense-index-with-sparse-values), separate dense and sparse indexes, or a document-schema index before choosing the target LambdaDB schema.
 - **Bulk writes**: Choose regular or bulk upsert based on the [request and document limits](/guides/get-started/limits#requests-and-documents); enforce the returned `sizeLimitBytes` for bulk uploads. Bulk does not generate native embeddings: documents with a present embedding source must supply the vector. See [bulk embedding rules](/guides/collections/native-embeddings#bulk-upsert).
 - **Consistency**: Pinecone is eventually consistent for freshly written data. LambdaDB uses eventual reads by default, but supports `consistentRead` for strong read-after-write checks. The CLI validation uses strongly consistent sample fetches; use query overlap checks before cutover.
 
