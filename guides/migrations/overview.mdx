@@ -135,7 +135,7 @@ payload:
             type: text
 ```
 
-Each `sources` entry names a destination field after renaming; dotted paths select values inside stored objects. OpenAI models take exactly one text source. A Cohere model combines up to 16 text and image sources, where an image field holds a public HTTPS URL or data URI, or a flat array of them:
+Each `sources` entry names a destination field after renaming; dotted paths select values inside stored objects. OpenAI models take exactly one text source. A Cohere model combines up to 16 text and image sources, where an image field holds a public HTTPS URL or data URI, or a flat array of them. Image URLs are [temporarily unavailable](/guides/collections/native-embeddings#image-url-status), so documents need data URIs in the image field:
 
 ```yaml
 payload:

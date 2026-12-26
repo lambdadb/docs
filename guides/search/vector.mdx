@@ -63,7 +63,7 @@ Supported providers and models are listed in [Native embeddings](/guides/collect
 }
 ```
 
-For a Cohere field, `queryInputs` combines ordered text and image parts into one query vector. An image value is a public HTTPS URL or a data URI, with the same [image limits](/guides/collections/native-embeddings#image-inputs) as document writes. OpenAI fields accept a single text part.
+For a Cohere field, `queryInputs` combines ordered text and image parts into one query vector. An image value is a public HTTPS URL or a data URI, with the same [image limits](/guides/collections/native-embeddings#image-inputs) as document writes. OpenAI fields accept a single text part. Image URLs are [temporarily unavailable](/guides/collections/native-embeddings#image-url-status); send a data URI in place of the URL below.
 
 ```json
 {
