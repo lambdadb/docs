@@ -107,11 +107,29 @@ The migration executable reads these environment variables or its own command fl
 
 Generated mappings set `target.createCollection: true` by default. With that setting, the migration creates the LambdaDB collection if it does not already exist, then begins writing documents. The CLI does not poll a collection status; transient write failures use its retry policy.
 
+The target name in `--lambdadb.collection` must follow the [collection name rules](/guides/get-started/limits#collections-and-schema): 3 to 52 ASCII letters, digits, underscores, or hyphens. Choose a new name when the source name is longer or contains other characters, such as dots.
+
 Use `--migration.create-collection=false` when the LambdaDB collection already exists and the migration should fail instead of creating it.
 
 The CLI stores local checkpoints under `.lambdadb-migration/checkpoints` by default. If a migration is interrupted, rerun the same command to resume from the last saved checkpoint. Use `--migration.restart` to start from the beginning.
 
 A completed checkpoint skips re-reading and uploading documents on rerun. Use `--migration.restart` to migrate new source data after a completed run. Validation-enabled runs retain sample documents in local checkpoint files so validation can be retried without uploading again; protect these files as source data. If a completed checkpoint has no saved samples, restart to collect them or use `--migration.validation-sample-size=0` for count-only validation.
+
+## Source values that stop a migration
+
+The dry run checks the mapping, not the source documents. LambdaDB validates every document during the run, and one rejected document stops the migration at its batch. Check your source data for these values first:
+
+| Source value | What to do |
+|:-------------|:-----------|
+| A field named `id` | It collides with the document ID. Add `id: source_id` under `payload.rename`, and rename an `id` entry under `payload.indexConfigs` to `source_id`. |
+| `null` in an indexed field | Remove the value from the source, or do not index the field. |
+| An array in an indexed payload field | Only `keyword` accepts arrays of strings. Remove the field from `payload.indexConfigs` to store the array without indexing it. |
+| A value of another JSON type, such as a numeric string in a `long` field | Correct the source value or choose the index type that matches it. |
+| A date without a time zone, or a numeric timestamp, in a `datetime` field | Use a string with a full timestamp and time zone, such as `2026-05-01T10:00:00Z`. |
+| A dense vector that contains only zeros | Remove the vector or the record. |
+| An empty sparse vector, or a sparse weight of 0 or less | Remove the vector or those weights. |
+
+Existing indexes cannot be changed. If the first run already created the collection and you need different index settings, migrate into a new collection. If you delete the collection and reuse its name, add `--migration.restart`.
 
 ## Generate embeddings from migrated text
 

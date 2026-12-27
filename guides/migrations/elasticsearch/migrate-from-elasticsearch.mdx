@@ -23,14 +23,14 @@ Elasticsearch stores records as JSON documents inside indexes. Search behavior i
 |:---------------------|:----------------|:-------------------|
 | Index | Collection | Migrate one Elasticsearch index into one LambdaDB collection. |
 | `_id` | Document `id` | Copy Elasticsearch `_id` as a LambdaDB string document ID. |
-| `_source` fields | Document fields | Copy fields returned in `_source`. Fields removed from `_source`, or indexes with `_source` disabled, cannot be reconstructed by the default migration path. Nested objects are flattened into dot-path payload fields, then normalized for LambdaDB field names through the generated mapping. |
+| `_source` fields | Document fields | Copy fields returned in `_source`. Fields removed from `_source`, or indexes with `_source` disabled, cannot be reconstructed by the default migration path. Nested objects are flattened into dot-path payload fields, then normalized for LambdaDB field names through the generated mapping. Arrays of objects are not flattened: they are stored under their own field name, and indexes generated for their subfields stay empty. |
 | `text` field | `text` index | Generate a LambdaDB text index for searchable full-text fields. Preserve supported built-in field analyzers and index defaults. Custom or unsupported analyzer settings require explicit review; separate search analyzers are not translated. |
 | `keyword`, `constant_keyword`, `wildcard` | `keyword` index | Generate LambdaDB keyword indexes for exact filters, IDs, categories, tags, and sort keys. |
 | Numeric fields | `long` or `double` index | Map integer-like fields to `long` and floating-point fields to `double`. |
 | `date`, `date_nanos` | `datetime` index | Generate a LambdaDB datetime index. Review source values before writing because the CLI does not rewrite date formats. |
 | `boolean` field | `boolean` index | Copy JSON booleans directly. |
 | `dense_vector` field | `vector` index | Generate a LambdaDB vector field for caller-provided vectors with mapped dimensions and similarity. Dense vectors are fetched explicitly with Elasticsearch search `fields`. |
-| `nested` field | `object` index | Store nested values as JSON payload fields and warn that nested query semantics require application-query review. |
+| `nested` field | Stored field, not searchable | The inventory generates an `object` index and a warning. Remove that index from the mapping before you migrate: an `object` index rejects an array of nested documents with HTTP `400`, which stops the migration. |
 
 ## What still needs review
 
@@ -126,7 +126,8 @@ Use a concrete index name for inventory and migration. If an alias or wildcard r
 Review the generated mapping before migration:
 
 - confirm the target LambdaDB collection name
-- remove payload index configs for fields you only need to store
+- remove payload index configs for fields you only need to store, and the `object` index of every `nested` field
+- check for [source values that stop a migration](/guides/migrations/overview#source-values-that-stop-a-migration), such as arrays in a field that is not a `keyword` field; the dry run does not detect them
 - check generated renames for dotted fields such as `metadata.source`
 - confirm `dense_vector` dimensions and similarity
 - [choose LambdaDB text analyzers](/guides/collections/choose-text-analyzers) when your Elasticsearch workload depends on language-specific analysis; review their matching behavior rather than assuming equivalent Elasticsearch configuration
@@ -162,7 +163,9 @@ The Migration CLI accepts and forwards all 49 [fixed presets](/guides/collection
 
 Custom or unsupported source settings produce warnings and `unsupported:<source-name>` markers. These generated mappings fail validation until you choose an explicit supported target preset. Field `search_analyzer`, `search_quote_analyzer`, and index `default_search` settings are reported but not translated. Review warnings during inventory, migration, and dry-run before accepting matching behavior.
 
-Manual mappings preserve names exactly, including case, order, duplicates, and explicit empty arrays. Omitted/null `analyzers` uses the server default; `[]` remains empty, and the server rejects it on a new text field unless that field also sets `substringIndex: true`. Use supported lowercase names and let validation report invalid names rather than relying on silent normalization or deduplication.
+Manual mappings preserve names exactly, including case and order. Omitted/null `analyzers` uses the server default. The CLI passes an empty array and duplicate names through, and the server rejects both when the collection is created. Use supported lowercase names and let validation report invalid names rather than relying on silent normalization or deduplication.
+
+A `text` entry in the mapping accepts only `type` and `analyzers`. To use `substringIndex`, [create the collection](/guides/collections/create-a-collection) before the migration and run it with `--migration.create-collection=false`.
 
 LambdaDB exposes fixed presets, not Elasticsearch analyzer configuration objects. Do not silently discard source options such as custom stopwords, patterns, token filters, synonyms, or normalizers and treat the result as equivalent. Resolve unsupported settings explicitly before migration, then compare representative search results. The `keyword` analyzer is a preset for a `text` field, distinct from a `keyword` field type. `nepali`, `tamil`, and `telugu` are Lucene extensions, not common Elasticsearch/OpenSearch analyzer names.
 
