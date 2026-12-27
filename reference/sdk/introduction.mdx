@@ -39,9 +39,11 @@ The examples cover the stable SDK releases below. These SDKs support data versio
 
 Installation guides use the latest stable releases; pin a version when reproducibility matters and verify compatibility before upgrading.
 
+The SDKs retry failed requests by default, including writes. See [Errors and retries](/reference/api/introduction#sdk-retries) for what they retry and how to turn it off.
+
 The LambdaDB CLI has a smaller [document-list page limit](/guides/get-started/use-with-cli#cli-limits) than the API; use pagination or `--all` for more. The Migration CLI is intended for migration workflows.
 
-Python SDK 0.19.0 requires Python **3.10–3.13**. Go SDK 0.13.0 requires Go **1.22 or later**. The CLI and MCP server require Node.js **22.14.0 or later**. Update the specific client or tool you use; updating an application's SDK does not update a separately installed CLI, MCP server, or Migration CLI.
+Python SDK 0.19.0 requires Python **3.10–3.13**. The TypeScript SDK supports the active and maintenance LTS releases of Node.js, Bun 1 or later, Deno 1.39, and current browsers. Go SDK 0.13.0 requires Go **1.22 or later**. The CLI and MCP server require Node.js **22.14.0 or later**. Update the specific client or tool you use; updating an application's SDK does not update a separately installed CLI, MCP server, or Migration CLI.
 
 ### Search and embedding configuration
 

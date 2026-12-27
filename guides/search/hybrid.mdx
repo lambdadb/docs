@@ -32,6 +32,8 @@ With [native reranking](/guides/search/native-reranking), fusion runs first. App
 
 Fusion uses the candidates retrieved by each of the two query paths. A document missing from one path contributes zero from that path. Changing candidate depth can change scores and ordering, so compare retrieval settings as well as the fusion method when evaluating results.
 
+For `rrf`, `mm`, and `l2`, each path contributes at most `size` candidates, so changing `size` can change which documents rank first, and a `knn.k` above `size` adds no candidates. Request a larger `size` than you display for deeper fusion. With [native reranking](/guides/search/native-reranking), `rerank.candidateSize` sets the depth instead, and Bayesian fusion always uses its [candidate budget](#bayesian-hybrid-query).
+
 | Method | Calculation |
 |:-------|:------------|
 | `rrf` | Add `1 / (60 + rank)` from each path, then divide by `2 / 61`. Ranks start at 1; equal retrieval scores share a rank, and the next distinct score uses its position in the list. The rank constant 60 is fixed and is unrelated to `knn.k`. |
@@ -51,7 +53,7 @@ Each object within the rescoring method array contains a query-type key directly
 
 | Parameter | Description                                      | Type   | Required | Default |
 |:----------|:-------------------------------------------------|:-------|:---------|:--------|
-| `queryString`, `knn`, `sparseVector`, or `bool` | One query-type key; `bool` contains an array of clauses | object or array | ✓ | |
+| `queryString`, `knn`, `sparseVector`, [`substring`](/guides/search/substring), or `bool` | One query-type key; `bool` contains an array of clauses | object or array | ✓ | |
 | boost     | Score multiplier for `mm` and `l2` only            | float  |          | 0.5     |
 
 <Note>

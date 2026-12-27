@@ -265,7 +265,7 @@ For filtering, partition filtering, sorting, field selection, pending writes, or
 
 </CodeGroup>
 
-The SDKs use POST for document or partition filters, field selection, sorting, and consistent reads. Python (`consistent_read=False`) and TypeScript 0.15.1 or later (`consistentRead: false`) choose the same endpoint as when the option is omitted. In TypeScript 0.15.0, adding `consistentRead: false` switches a basic list from GET to POST, which invalidates its page token. Go 0.11.0 uses POST if `Ref` or `ConsistentRead` is set, including `lambdadb.Bool(false)`.
+The SDKs use POST for document or partition filters, field selection, sorting, and consistent reads. Python (`consistent_read=False`) and TypeScript 0.15.1 or later (`consistentRead: false`) choose the same endpoint as when the option is omitted. In TypeScript 0.15.0, adding `consistentRead: false` switches a basic list from GET to POST, which invalidates its page token. Go 0.11.0 or later uses POST if `Ref` or `ConsistentRead` is set, including `lambdadb.Bool(false)`.
 
 The extended list request body supports:
 
@@ -284,7 +284,7 @@ The extended list request body supports:
 `filter` uses the same `queryString`, `substring`, and `bool` shapes as the query API. List filters do not run vector or ranking queries.
 With a [substring filter](/guides/search/substring#list-documents-with-a-substring-filter), a page can hold fewer than `size` documents, or none, while `nextPageToken` is present; keep following the token until it is absent.
 Use `partitionFilter` only for collections configured with a partition field.
-Inside a `bool` filter, `occur` can be `filter`, `must`, `must_not`, or `should`; when omitted, it defaults to `should`.
+Inside a `bool` filter, `occur` can be `filter`, `must`, `must_not`, or `should`; when omitted, it defaults to `should`. A `bool` with only `must_not` clauses matches nothing; [add a match-all `filter` clause](/guides/search/boolean#exclude-documents).
 
 ```json
 {

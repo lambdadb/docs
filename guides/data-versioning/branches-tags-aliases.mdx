@@ -155,7 +155,7 @@ The new branch also inherits its source's index schema and owns it from then on;
       "snapshotCommittedAt": 1788335940000
     },
     "indexConfigs": {
-      "title": { "type": "text" },
+      "title": { "type": "text", "analyzers": ["standard"] },
       "id": { "type": "keyword" }
     },
     "numDocs": 1250,
@@ -643,7 +643,7 @@ Before the first snapshot, `snapshotId`, `snapshotCommittedAt`, and `dataUpdated
     "snapshotId": "<snapshot-id>",
     "snapshotCommittedAt": 1788335940000,
     "indexConfigs": {
-      "title": { "type": "text" },
+      "title": { "type": "text", "analyzers": ["standard"] },
       "id": { "type": "keyword" }
     },
     "numDocs": 1250,
@@ -761,7 +761,7 @@ Alias objects include `aliasId`, `aliasName`, `targetKind`, `targetName`, `targe
     "aliasRevision": 0,
     "dangling": false,
     "indexConfigs": {
-      "title": { "type": "text" },
+      "title": { "type": "text", "analyzers": ["standard"] },
       "id": { "type": "keyword" }
     },
     "createdAt": 1788336120000

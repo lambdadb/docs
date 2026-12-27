@@ -346,7 +346,7 @@ curl -i -X POST "$BASE_URL/projects/$PROJECT_NAME/collections" \
 
 <Note>
 
-  Currently, only `keyword` type is supported for partitioning.
+  Currently, only `keyword` type is supported for partitioning. The top-level `numPartitions` in collection responses also counts the default partition, so this collection reports `5`.
   
 </Note>
 

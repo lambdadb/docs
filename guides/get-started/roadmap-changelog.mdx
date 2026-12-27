@@ -35,12 +35,14 @@ Last updated: December 26, 2026
 - Allowed [creating a branch from a tag](/guides/data-versioning/branches-tags-aliases#create-a-branch-from-a-tag) in the API, SDKs, CLI, and MCP server.
 - Branch, tag, and alias lists are now [paginated](/guides/data-versioning/branches-tags-aliases#page-through-ref-lists) and return 10 entries by default; clients that list more refs must follow `nextPageToken`. The SDKs follow it for a complete list and can also read one page at a time; the CLI and MCP server return one page per call.
 - Added optional [index field descriptions](/guides/collections/index-types#field-descriptions) to document what each field holds; they can be added, changed, or cleared on existing fields without reindexing. Supported by the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).
+- The [MCP server](/guides/get-started/use-with-mcp) can start without a project key and connect a project after you approve it in the browser.
 - Allowed [consistent reads](/guides/data-versioning/branches-tags-aliases#consistent-reads) through an alias that currently targets a branch, in the API, SDKs, CLI, and MCP server.
 
 ### October 2026
 
 - Added [CLI account and project management](/guides/get-started/use-with-cli#manage-your-account-and-projects), usage reports, and [guided coding-agent setup](/guides/get-started/use-with-cli#connect-coding-agents).
 - Added [native reranking](/guides/search/native-reranking) and Cohere support for both reranking and [text and image embeddings](/guides/collections/native-embeddings).
+- Dense [vector fields](/guides/collections/index-types#vector) now require 64 to 4,096 dimensions and `cosine` or `euclidean` similarity. Recreate collections that use other dimensions, `dot_product`, or `max_inner_product` before upgrading an SDK, the CLI, or the MCP server.
 - Raised search, fetch, and list [limits](/guides/search/limits) to 1,000.
 - Added [Bayesian hybrid search](/guides/search/hybrid#bayesian-hybrid-query) to combine keyword and vector results with automatic score calibration.
 - Expanded support to 49 [text analyzer presets](/guides/collections/choose-text-analyzers), including analyzer mappings for Elasticsearch migrations.

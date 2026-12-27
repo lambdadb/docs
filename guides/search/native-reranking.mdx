@@ -173,7 +173,7 @@ For [Bayesian fusion](/guides/search/hybrid#bayesian-hybrid-query) with rerankin
 
 ### Query restrictions
 
-Reranking requires a scoring retrieval query. Query-less, match-all requests without a query, and filter-only requests cannot use it. Explicit `sort`, including an empty list, cannot be combined with reranking.
+Reranking requires a scoring retrieval query. Query-less, match-all requests without a query, filter-only requests, and requests whose only clauses are [`substring`](/guides/search/substring) cannot use it. Explicit `sort`, including an empty list, cannot be combined with reranking.
 
 [Facets](/guides/search/facets) keep their existing query restrictions: reranking does not enable facets on vector, sparse vector, or hybrid queries. For supported lexical queries, facet counts cover the full matching population and survive reranking or fallback; they are not recomputed from the final documents. `size: 0` remains available for facet-only requests without reranking.
 

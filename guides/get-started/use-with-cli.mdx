@@ -109,7 +109,7 @@ Replace `ORG_UUID` with an ID from `orgs list`. Account commands take organizati
 
 ### Create and select a project
 
-Choose a region returned by `projects regions`, then create a project in an existing organization:
+Choose a region that `projects regions` reports with `is_open: true`, then create a project in an existing organization:
 
 ```bash
 lambdadb projects create --org-id ORG_UUID --name my-project --region REGION --json
@@ -125,7 +125,7 @@ lambdadb projects use --org-id ORG_UUID --project-id PROJECT_UUID --issue-key
 lambdadb doctor
 ```
 
-First connection or deliberate key replacement requires `--issue-key` and organization Owner or Admin permission. To switch back to a project with a saved key, omit `--issue-key`:
+First connection or deliberate key replacement requires `--issue-key`, organization Owner or Admin permission, and approval in the browser; on SSH, add `--no-browser` and open the printed URL on another device. To switch back to a project with a saved key, omit `--issue-key`:
 
 ```bash
 lambdadb projects use --org-id ORG_UUID --project-id PROJECT_UUID
@@ -160,13 +160,15 @@ Usage can lag recent activity. Estimates are neither forecasts nor final invoice
 
 ### Sign out or remove a local key
 
-`lambdadb logout` revokes the account session and removes it locally. It requires access to the saved OS entry and server connectivity; a failed revocation retains metadata. It does not revoke project keys or disconnect existing agents.
+`lambdadb logout` revokes the account session and removes it locally. It requires access to the saved OS entry. The local login is removed even if the server cannot confirm the revocation; the result then reports `remoteRevoked: false`, and the session ends after seven idle days. It does not revoke project keys or disconnect existing agents.
 
 `lambdadb credentials remove` deletes the selected connection's local OS credential while retaining its metadata. Agents using that credential reference will need a usable credential again. It does not revoke the server key; revoke unused project keys in Console. For environment mode, remove the key from the shell or secret manager instead.
 
 ## Connect coding agents
 
 `init` installs MCP configuration and a LambdaDB usage skill for selected agents. Choose agents explicitly; detection does not preselect them or prove a working connection.
+
+Agents start the connection with `npx`, so Node.js **22.14.0 or later** and npm must be on the agent's `PATH`, even if you installed the CLI with Homebrew.
 
 | Agent | `--agents` value | Scope |
 |:------|:-----------------|:------|
@@ -274,7 +276,7 @@ For eligible pending ordinary writes, fetch can use:
 lambdadb docs fetch --collection cli-demo-docs --ref branch:main --ids doc-1 --consistent-read --json
 ```
 
-For query, set `"consistentRead": true` in the request file; [`docs list`](#list-update-and-delete-documents) takes the same `--consistent-read` flag. These forms accept `--ref branch:NAME` or `--ref alias:NAME` when the alias currently targets a branch; `--ref tag:NAME` is rejected before any request is sent, because a tag read already includes the writes the tag captured, and the server rejects an alias that targets a tag. These reads exclude pending bulk imports and can return `429`. They do not establish committed indexing. See [Data versioning](/guides/data-versioning/branches-tags-aliases).
+For query, pass `--consistent-read` or set `"consistentRead": true` in the request file; [`docs list`](#list-update-and-delete-documents) takes the same `--consistent-read` flag. These forms accept `--ref branch:NAME` or `--ref alias:NAME` when the alias currently targets a branch; `--ref tag:NAME` is rejected before any request is sent, because a tag read already includes the writes the tag captured, and the server rejects an alias that targets a tag. These reads exclude pending bulk imports and can return `429`. They do not establish committed indexing. See [Data versioning](/guides/data-versioning/branches-tags-aliases).
 
 The CLI also accepts [keyword facets](/guides/search/facets) and an omitted `query` for match-all requests. Use `size: 0` with nonempty facets for counts without document results.
 
