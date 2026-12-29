@@ -1,7 +1,7 @@
 {
   "repository": "lambdadb/lambdadb",
   "path": "api/openapi.json",
-  "commit": "328491388618b8635c2abe5f2dadba67ecf45cbe",
-  "sha256": "c3eac831b42bd6c82025145322c6cd3d8a3bf203ef5cbd2b5ca5445358fd9790",
-  "publicationEvidence": "Deploy Prod run https://github.com/lambdadb/lambdadb/actions/runs/51749792439 (2026-12-25, release 2026.12.25-1, main 328491388618b8635c2abe5f2dadba67ecf45cbe) promoted the release to apne2, apne1, and eun1. Read-only Kubernetes checks on 2026-12-25 showed, in all three regions, the Gateway, Writer, QueryExecutor, and management Deployments running the image digests of that release with every replica updated and ready. The release passed the dev deployment and the public API E2E in Release run https://github.com/lambdadb/lambdadb/actions/runs/51743867038. The pinned revision contains the subquery score option for hybrid queries (#733)."
+  "commit": "876ce57d828335caa237794e2ead019b97b0721f",
+  "sha256": "6f8a92488562a0a5d6c9f8bf2eb1da8266b238a3f06b23d2d9948ea183a7c7bf",
+  "publicationEvidence": "Deploy Prod run https://github.com/lambdadb/lambdadb/actions/runs/52458642806 (2026-12-29, release 2026.12.29-1, main 876ce57d828335caa237794e2ead019b97b0721f) promoted the release to apne2, apne1, and eun1. Read-only Kubernetes checks on 2026-12-29 showed, in all three regions, the Gateway, Writer, QueryExecutor, and management Deployments running the image digests of that release with every replica updated and ready, and the stacks configured with its Snapshot Builder image. The release passed the dev deployment and the public API E2E in Release run https://github.com/lambdadb/lambdadb/actions/runs/52455591631. The pinned revision contains the request limits and quota responses of #737."
 }

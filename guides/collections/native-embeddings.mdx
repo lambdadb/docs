@@ -187,7 +187,7 @@ Query text must be nonblank and fit the input limits above; query images follow 
 }
 ```
 
-With a Cohere field, `queryInputs` can combine text and images. This example uses an image URL, which is [temporarily unavailable](#image-url-status); until it returns, send a data URI such as `data:image/png;base64,...` as the image `value`:
+With a Cohere field, `queryInputs` can combine text and images. This example sends the image as a data URI, because image URLs are [temporarily unavailable](#image-url-status):
 
 ```json
 {
@@ -201,7 +201,7 @@ With a Cohere field, `queryInputs` can combine text and images. This example use
         },
         {
           "type": "image",
-          "value": "https://example.com/shoe.png"
+          "value": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR42mM4ISdHU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULACXLED1gHZEpAAAAAElFTkSuQmCC"
         }
       ],
       "k": 10

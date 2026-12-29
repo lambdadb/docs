@@ -13,6 +13,7 @@ Use this page to size requests against the limits enforced by the LambdaDB servi
 | :------- | :---- | :-------------------- |
 | API request body, including regular upsert and update | 6,029,312 bytes (5.75 MiB), including the JSON envelope | Larger bodies return HTTP `413`. Split batches or use [bulk upsert](/guides/documents/bulk-upsert-data) |
 | Individual document | 5 MiB of serialized JSON | Oversized documents are rejected. An [update](/guides/documents/update-data) must also fit after merging with the stored document |
+| Nesting within a document | 995 levels of objects and arrays | A document nested deeper is rejected |
 | Document ID | 512 characters | Longer IDs are rejected. Assign stable IDs when you need to fetch, update, delete, or retry documents |
 | Bulk upload object | 200 MiB by default | Enforce the returned `sizeLimitBytes`; an oversized object is rejected when completing the import |
 | Gateway request processing | 29 seconds | Expiry returns HTTP `504`. A timed-out write may already have been applied; [verify its outcome before retrying](/reference/api/introduction#errors-and-retries) |
@@ -32,6 +33,9 @@ The bulk limit applies to the uploaded object; individual documents must still f
 | Snapshot retention | 1–31 days; default 30 | No unlimited-retention setting. Existing [data-versioning tags](/guides/data-versioning/branches-tags-aliases) keep their pinned snapshot beyond this window |
 | Dense vector dimensions | 64–4,096 | Must match the configured field. Native embedding models can impose narrower choices; see [index types](/guides/collections/index-types) and [supported models](/guides/collections/native-embeddings#supported-providers-and-models) |
 | Indexed keyword value | 4,096 characters per value | Longer values remain stored but are omitted from the keyword index, including sorting and facets. This is not a general text-field length limit |
+| Term from the `keyword` or `pattern` [text analyzer](/guides/collections/choose-text-analyzers) | 32,766 UTF-8 bytes | The `keyword` analyzer turns the whole text value into one term. A document with a longer term is rejected; use another analyzer for long text |
+| `euclidean` vector length | L2 norm of 1e12 in a document and 1e18 in a query | Longer vectors are rejected. Normalize or scale the values |
+| Sparse vector in a document | Keys up to 32,766 UTF-8 bytes; values from 1.17549435e-38 to 3.4028235e38 | A document with another key or value is rejected |
 
 Schema updates are additive and apply to one branch: preserve every existing field and its configuration; only a field's `description` can change afterward. See [schema update rules](/guides/collections/manage-collections#update-the-index-schema).
 
@@ -45,7 +49,9 @@ Schema updates are additive and apply to one branch: preserve every existing fie
 | Document list page | 1–1,000; default 100 | Follow `nextPageToken` to [list more documents](/guides/documents/list-data) |
 | Collection list page | 1–100; default 10 | A page size is not a collection count limit |
 | Branch, tag, and alias list page | 1–100; default 10 | Follow `nextPageToken` to [list more refs](/guides/data-versioning/branches-tags-aliases#page-through-ref-lists) |
-| Boolean query clauses | 4,096 | Queries exceeding the clause limit are rejected |
+| Query and filter clauses | 4,096 terms and leaf clauses in each query, hybrid subquery, `knn.filter`, list filter, or delete filter | Clauses on a `text` field count once for each of its analyzers. Beyond the limit, requests return HTTP `400` |
+| Clause nesting | 100 levels; 200 levels of groups and functions within one `queryString` | Deeper requests return HTTP `400`. Flatten groups that use the same operator |
+| Query complexity | A shared budget for all clauses of a request; lower for a delete filter | Ordinary searches stay far below it. Combining many nested groups, regular expressions, wildcards, fuzzy terms, long phrases, or interval functions can exceed it and returns HTTP `400`; use fewer or simpler ones |
 | Substring filter value | 1 to 8,192 UTF-8 bytes | Applies to `substring.value`; see [substring filter](/guides/search/substring) |
 | Substring filter budgets | 65,536 index terms for a one- or two-code-point value; 10,000 candidate documents and 256 MiB of stored document data checked | Exceeding a budget returns HTTP `400` with no partial results. A list page ends early with `nextPageToken` instead when it reaches the candidate or stored-data budget. See [substring limits](/guides/search/substring#limits-and-errors) |
 | Sparse query vector | 1–4,096 term-weight entries; each weight greater than 0 and at most 64 | Applies to query input; see [sparse vector search](/guides/search/sparse-vector) |

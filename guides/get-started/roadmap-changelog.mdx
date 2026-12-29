@@ -3,7 +3,7 @@ title: "Roadmap & Changelog"
 description: "Explore upcoming LambdaDB features and major product releases."
 ---
 
-Last updated: December 26, 2026
+Last updated: December 29, 2026
 
 ## Up Next
 
@@ -20,6 +20,7 @@ Last updated: December 26, 2026
 
 ### December 2026
 
+- Queries, filters, and documents now have [limits on nesting, complexity, and values](/guides/get-started/limits#search-and-reads), and requests beyond them return HTTP 400. [Delete filters](/guides/documents/delete-data#delete-documents-by-query) no longer accept `fn:wildcard` and `fn:fuzzyTerm`. Ordinary searches are not affected.
 - Image URLs for [image embedding](/guides/collections/native-embeddings#image-inputs) are [temporarily unavailable](/guides/collections/native-embeddings#image-url-status): writes and queries that need an image URL embedded return HTTP 400. Send images as data URIs instead.
 - Hybrid queries can [return each subquery's score before fusion](/guides/search/hybrid#return-subquery-scores), so applications can filter, calibrate, or diagnose results. Supported by the API, the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).
 - Added [substring filters](/guides/search/substring) to find documents whose text field contains an exact string, including spaces, punctuation, and parts of words, on text fields created with `substringIndex: true`. Supported by the API, the [SDKs, CLI, and MCP server](/reference/sdk/introduction#supported-sdk-versions).

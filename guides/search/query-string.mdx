@@ -49,6 +49,11 @@ These forms return HTTP `400`:
 | Field-exists check, such as `status:*` | `status:[* TO *]`, for `keyword`, `long`, `double`, and `datetime` fields. It matches nothing on a `text` field |
 | Comparison operator, such as `price:>10` | A [range](#range-query), such as `price:{10 TO *]` |
 | Unquoted negative number, such as `price:-5` | `price:"-5"`. Negative range bounds need no quotes |
+| Range without a field, such as `[1 TO 5]` | `price:[1 TO 5]`, or set `defaultField` |
+| Range bound with a space, bracket, or brace, also in quotes, such as `status:["in review" TO "z"]` | Bounds that are single words, such as `status:[in TO z]` |
+| Interval function on a field that is not `text`, such as `status:fn:ordered(in review)` | A quoted value, such as `status:"in review"` |
+
+A query with too many clauses, too many nested groups, or too many expensive patterns also returns HTTP `400`. See [search limits](/guides/get-started/limits#search-and-reads).
 
 ## Examples
 

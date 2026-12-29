@@ -95,6 +95,8 @@ deleting by ID is the most efficient way to remove specific records.
 To delete documents based on their data, pass a `filter` query to the delete operation.
 This deletes all documents matching the filter query. The filter accepts `queryString`, `bool`, and [`substring`](/guides/search/substring#delete-documents-by-substring) clauses.
 
+A delete filter has stricter limits than a search. It must not use `fn:wildcard` or `fn:fuzzyTerm`, its complexity budget is lower, and each fuzzy term such as `lambdadb~` counts as 50 clauses for each analyzer of the field. A filter beyond the [limits](/guides/get-started/limits#search-and-reads) returns HTTP `400` and deletes nothing. For a larger selection, find the documents first and delete them by ID.
+
 For example, to delete all documents with genre "documentary" and year 2019 from a collection, use the following code:
 
 These snippets reuse the imports, client setup, and cURL variables above. For Go, replace the ID-deletion call inside `main` with the filter example below.

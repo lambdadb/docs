@@ -266,7 +266,7 @@
             "items": {
               "$ref": "#/components/schemas/EmbeddingSource"
             },
-            "description": "Ordered source mappings; field paths must be unique. Text sources are scalar strings. Cohere image sources are strings or flat string arrays, expanded in place to create one combined vector. Missing sources and empty image arrays are skipped. At most 16 effective parts, 8 images and 1 MiB decoded image bytes per input; each image is limited to 4,194,304 pixels. Images must be supported data URIs or public HTTPS URLs. URL, field-path, duplicate-path, format and byte/pixel validation remain server checks. OpenAI requires exactly one text source."
+            "description": "Ordered source mappings; field paths must be unique. Text sources are scalar strings. Cohere image sources are strings or flat string arrays, expanded in place to create one combined vector. Missing sources and empty image arrays are skipped. At most 16 effective parts, 8 images and 1 MiB decoded image bytes per input; each image is limited to 4,194,304 pixels. Images must be supported data URIs or public HTTPS URLs; image URLs are temporarily unavailable and return 400 when inference is needed. URL, field-path, duplicate-path, format and byte/pixel validation remain server checks. OpenAI requires exactly one text source."
           }
         },
         "required": [
@@ -371,7 +371,7 @@
           "null"
         ],
         "maxLength": 255,
-        "description": "Optional free-form explanation of what the field holds, returned in collection reads so agents and SDK users can discover field meanings. It never affects indexing and can be added, changed, or cleared on an existing field without reindexing. On PATCH, omitting it or sending null keeps the stored description, an empty string clears it, and any other value replaces it. Not accepted on the server-managed id field."
+        "description": "Optional free-form explanation of what the field holds, returned in collection reads so agents and SDK users can discover field meanings. It never affects indexing and can be added, changed, or cleared on an existing field without reindexing. On PATCH, omitting it or sending null keeps the stored description, an empty string clears it, and any other value replaces it. Not accepted on the server-managed id field. Must not contain the null character (U+0000)."
       },
       "SubstringFilter": {
         "title": "SubstringFilter",
@@ -420,7 +420,7 @@
                 "analyzers": {
                   "type": "array",
                   "uniqueItems": true,
-                  "description": "Fixed analyzer presets for text fields; custom pipelines and analyzer options are not supported. The keyword analyzer does not change a text field into a keyword field. All 49 preset names are supported. See the Choose text analyzers guide for compatible SDK and tool versions. Use the lowercase names listed below. Duplicate names, including case variants, are rejected with HTTP 400. Defaults to [\"standard\"] when omitted. Each selected analyzer indexes the field separately; language detection is not automatic. An empty array does not use the default; [] together with substringIndex: true is the filter-only form, which indexes the field for substring filters alone. A text field needs at least one index: on collection creation and for fields a PATCH adds, an empty array without substringIndex: true returns 400 \"Text field '<field>' must enable at least one index: a nonempty 'analyzers' list or 'substringIndex: true'\". Fields stored earlier with an empty array stay valid and are kept when other fields are added. See the Choose text analyzers guide for language selection, configuration examples, and the tradeoffs of combining analyzers.",
+                  "description": "Fixed analyzer presets for text fields; custom pipelines and analyzer options are not supported. The keyword analyzer does not change a text field into a keyword field. All 49 preset names are supported. See the Choose text analyzers guide for compatible SDK and tool versions. Use the lowercase names listed below. Duplicate names, including case variants, are rejected with HTTP 400. Defaults to [\"standard\"] when omitted. Each selected analyzer indexes the field separately; language detection is not automatic. An empty array does not use the default; [] together with substringIndex: true is the filter-only form, which indexes the field for substring filters alone. A text field needs at least one index: on collection creation and for fields a PATCH adds, an empty array without substringIndex: true returns 400 \"Text field '<field>' must enable at least one index: a nonempty 'analyzers' list or 'substringIndex: true'\". Fields stored earlier with an empty array stay valid and are kept when other fields are added. See the Choose text analyzers guide for language selection, configuration examples, and the tradeoffs of combining analyzers. With the keyword analyzer the whole value, and with the pattern analyzer each run of ASCII letters, digits and underscores, can have at most 32,766 UTF-8 bytes; a document with a longer one returns 400.",
                   "items": {
                     "type": "string",
                     "enum": [
@@ -519,7 +519,7 @@
                 },
                 "similarity": {
                   "type": "string",
-                  "description": "Vector similarity metric for vector fields with caller-provided values.",
+                  "description": "Vector similarity metric for vector fields with caller-provided values. A euclidean field accepts vectors with an L2 norm of at most 1e12; a longer one returns 400.",
                   "enum": [
                     "cosine",
                     "euclidean"
@@ -581,7 +581,7 @@
                   "$ref": "#/components/schemas/FieldDescription"
                 }
               },
-              "description": "Types that do not need additional parameters.",
+              "description": "Types that do not need additional parameters. A datetime value must fit in 64-bit epoch milliseconds. A sparseVector key can have at most 32,766 UTF-8 bytes, and its values must be from 1.17549435e-38 to 3.4028235e38, the range of a normal positive 32-bit float. A document with another value returns 400.",
               "additionalProperties": false,
               "required": [
                 "type"
@@ -615,7 +615,7 @@
           ]
         },
         "minProperties": 1,
-        "description": "Nonempty full schema. Collection updates preserve all existing fields and their settings while allowing new top-level fields and nested children at any depth. Removing or changing an existing field is rejected; only the optional description of a field may change. Collection responses include the server-managed top-level id field as {\"type\":\"keyword\"}. Requests may omit it or send exactly that configuration, so returned indexConfigs can be sent back unchanged; any other id configuration, id inside an object field, or other reserved internal field name is rejected."
+        "description": "Nonempty full schema. Collection updates preserve all existing fields and their settings while allowing new top-level fields and nested children at any depth. Removing or changing an existing field is rejected; only the optional description of a field may change. Collection responses include the server-managed top-level id field as {\"type\":\"keyword\"}. Requests may omit it or send exactly that configuration, so returned indexConfigs can be sent back unchanged; any other id configuration, id inside an object field, or other reserved internal field name is rejected, as is a field name with the null character (U+0000)."
       },
       "NestedIndexConfig": {
         "title": "NestedIndexConfig",
@@ -977,7 +977,7 @@
           "asOf": {
             "type": "integer",
             "format": "int64",
-            "description": "Select the latest retained committed snapshot at or before this Unix epoch millisecond cutoff. Inherited and pending WAL are excluded; this is not exact-time WAL restore."
+            "description": "Select the latest retained committed snapshot at or before this Unix epoch millisecond cutoff. Inherited and pending WAL are excluded; this is not exact-time WAL restore. A value outside 0 to 9224318015999999 returns 400."
           }
         },
         "required": [
@@ -1919,7 +1919,7 @@
                       "minLength": 1,
                       "maxLength": 127,
                       "pattern": "^[^:#,]+$",
-                      "description": "Must contain at least one non-whitespace character.",
+                      "description": "Must contain at least one non-whitespace character and no null character (U+0000).",
                       "not": {
                         "pattern": "^[\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000]*$"
                       }
@@ -2487,7 +2487,7 @@
                           "minLength": 1,
                           "maxLength": 127,
                           "pattern": "^[^:#,]+$",
-                          "description": "Must contain at least one non-whitespace character.",
+                          "description": "Must contain at least one non-whitespace character and no null character (U+0000).",
                           "not": {
                             "pattern": "^[\\u0009-\\u000d\\u001c-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000]*$"
                           }
@@ -2924,6 +2924,19 @@
               }
             }
           },
+          "403": {
+            "description": "Project read quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project read quota exceeded"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found",
             "content": {
@@ -3061,7 +3074,7 @@
                       "null"
                     ],
                     "additionalProperties": true,
-                    "description": "Filter applied before pagination. Supports queryString, substring (see SubstringFilter) and nested bool filters. Vector and ranking query objects are not supported."
+                    "description": "Filter applied before pagination. Supports queryString, substring (see SubstringFilter) and nested bool filters. Vector and ranking query objects are not supported. Clauses can nest at most 100 levels, and groups and functions within one queryString at most 200. A filter can hold at most 4,096 terms and leaf clauses, counted for each analyzer of a text field. The clauses of a filter must not be too complex together: use fewer nested clauses and groups, and fewer or shorter regular expressions, wildcards, fuzzy terms, phrases and fn: functions. A regular expression can have at most 3,000 characters, repeats or alternatives in a row. A range bound must be a single word without brackets or braces, also in quotes. fn: functions need a text field. Anything beyond these limits returns 400."
                   },
                   "partitionFilter": {
                     "$ref": "#/components/schemas/PartitionFilter"
@@ -3292,6 +3305,19 @@
               }
             }
           },
+          "403": {
+            "description": "Project read quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project read quota exceeded"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found",
             "content": {
@@ -3377,7 +3403,7 @@
           "collections.docs"
         ],
         "operationId": "upsertDocs",
-        "description": "Upsert documents into a collection. Note that the maximum supported payload size is 6MB.",
+        "description": "Upsert documents into a collection. The maximum request body size is 6,029,312 bytes, including the JSON envelope. Each document can be at most 5,242,880 bytes of serialized JSON; a larger one returns 400. Its objects and arrays can nest at most 995 levels. IndexConfigs gives the limits of the values of each field type.",
         "security": [
           {
             "ProjectApiKey": []
@@ -3720,6 +3746,19 @@
               }
             }
           },
+          "403": {
+            "description": "Project write or storage quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project storage quota exceeded"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found",
             "content": {
@@ -3799,7 +3838,7 @@
           "collections.docs"
         ],
         "operationId": "bulkUpsertDocs",
-        "description": "Bulk upsert documents into a collection. Note that the maximum supported object size is 200MB. Native embedding collections are supported with caller-supplied vectors. Bulk never generates embeddings: a present source without its vector fails before any documents are committed (empty image arrays are skipped).",
+        "description": "Bulk upsert documents into a collection. The maximum object size is 209,715,200 bytes by default; follow the sizeLimitBytes returned with the upload URL. Native embedding collections are supported with caller-supplied vectors. Bulk never generates embeddings: a present source without its vector fails before any documents are committed (empty image arrays are skipped). Objects and arrays of a document can nest at most 995 levels. IndexConfigs gives the limits of the values of each field type.",
         "security": [
           {
             "ProjectApiKey": []
@@ -3903,6 +3942,19 @@
               }
             }
           },
+          "403": {
+            "description": "Project write or storage quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project storage quota exceeded"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found",
             "content": {
@@ -3987,7 +4039,7 @@
           "collections.docs"
         ],
         "operationId": "updateDocs",
-        "description": "Update existing documents by ID with a strongly consistent read followed by a merged replacement. Omitted fields are preserved, nested objects are recursively merged, and arrays are replaced. Indexed fields reject null. A missing ID in the selected branch and partition rejects the whole request with 400 before submission. No document-version precondition is supported; concurrent updates can overwrite each other. The maximum supported payload size is 6MB.",
+        "description": "Update existing documents by ID with a strongly consistent read followed by a merged replacement. Omitted fields are preserved, nested objects are recursively merged, and arrays are replaced. Indexed fields reject null. A missing ID in the selected branch and partition rejects the whole request with 400 before submission. No document-version precondition is supported; concurrent updates can overwrite each other. The maximum request body size is 6,029,312 bytes, including the JSON envelope. Each document can be at most 5,242,880 bytes of serialized JSON, before and after the merge; a larger one returns 400. Its objects and arrays can nest at most 995 levels. IndexConfigs gives the limits of the values of each field type.",
         "security": [
           {
             "ProjectApiKey": []
@@ -4112,7 +4164,7 @@
             }
           },
           "403": {
-            "description": "Project read, write, storage, or inference quota exceeded.",
+            "description": "Project write, storage, or inference quota exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4237,7 +4289,7 @@
                   "filter": {
                     "type": "object",
                     "additionalProperties": true,
-                    "description": "Query filter: queryString, substring (see SubstringFilter) or a bool of them."
+                    "description": "Query filter: queryString, substring (see SubstringFilter) or a bool of them. Clauses can nest at most 100 levels, and groups and functions within one queryString at most 200. A filter can hold at most 4,096 terms and leaf clauses, counted for each analyzer of a text field. The clauses of a filter must not be too complex together: use fewer nested clauses and groups, and fewer or shorter regular expressions, wildcards, fuzzy terms, phrases and fn: functions. A regular expression can have at most 3,000 characters, repeats or alternatives in a row. A range bound must be a single word without brackets or braces, also in quotes. fn: functions need a text field. The complexity limit is lower for a delete, each fuzzy term counts as 50 terms for each analyzer, and fn:wildcard and fn:fuzzyTerm are not supported. Anything beyond these limits returns 400."
                   },
                   "partitionFilter": {
                     "$ref": "#/components/schemas/PartitionFilter"
@@ -4338,6 +4390,19 @@
                       "message": "Authentication failed"
                     }
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Project write quota exceeded. An exceeded storage quota still allows deletes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project write quota exceeded"
                 }
               }
             }
@@ -4640,6 +4705,19 @@
               }
             }
           },
+          "403": {
+            "description": "Project read quota exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Project read quota exceeded"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Resource not found",
             "content": {
@@ -4759,7 +4837,7 @@
                       "null"
                     ],
                     "additionalProperties": true,
-                    "description": "Query object. For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts with explicit type (text or image) and string value. Cohere accepts mixed parts, OpenAI one text part. A raw knn.queryVector is also accepted for native fields and skips inference. Each knn query requires exactly one non-null queryText, queryInputs or queryVector and has its own k from 1 to 1000, independent of size and candidateSize. Text and multimodal inputs require a native embedding vector field. queryInputs uses the same part, image and byte limits as document inputs. Each sparseVector.queryVector weight must be greater than 0 and at most 64; a weight outside that range returns 400. All automatic query inputs are prepared before the first provider call; Cohere preparation checks inference quota before retrieving images. Query structure and per-leg bounds are validated by the server. Omit or use null to match all documents. A substring clause (see SubstringFilter) is accepted in any clause position. Facets support queryString, substring and bool queries only; vector, sparse vector, and hybrid queries cannot be combined with facets. Bayesian fusion uses a top-level bayesian array of exactly two unboosted subqueries, with no nested fusion or boosts on Boolean descendants. See the Hybrid query guide for candidate budgets."
+                    "description": "Query object. For native embedding vector fields, use knn.queryText or ordered knn.queryInputs parts with explicit type (text or image) and string value. Cohere accepts mixed parts, OpenAI one text part. A raw knn.queryVector is also accepted for native fields and skips inference. Each knn query requires exactly one non-null queryText, queryInputs or queryVector and has its own k from 1 to 1000, independent of size and candidateSize. Text and multimodal inputs require a native embedding vector field. queryInputs uses the same part, image and byte limits as document inputs, and image URLs are temporarily unavailable there too. Each sparseVector.queryVector weight must be greater than 0 and at most 64; a weight outside that range returns 400. All automatic query inputs are prepared before the first provider call; Cohere preparation checks inference quota before retrieving images. Query structure and per-leg bounds are validated by the server. Omit or use null to match all documents. A substring clause (see SubstringFilter) is accepted in any clause position. Facets support queryString, substring and bool queries only; vector, sparse vector, and hybrid queries cannot be combined with facets. Bayesian fusion uses a top-level bayesian array of exactly two unboosted subqueries, with no nested fusion or boosts on Boolean descendants. See the Hybrid query guide for candidate budgets. A knn.queryVector for a euclidean field can have an L2 norm of at most 1e18. Clauses can nest at most 100 levels, and groups and functions within one queryString at most 200. A query, each subquery of a hybrid query and each knn.filter can hold at most 4,096 terms and leaf clauses, counted for each analyzer of a text field. All clauses of a request must not be too complex together: use fewer nested clauses and groups, and fewer or shorter regular expressions, wildcards, fuzzy terms, phrases and fn: functions. A regular expression can have at most 3,000 characters, repeats or alternatives in a row. A range bound must be a single word without brackets or braces, also in quotes. fn: functions need a text field. Anything beyond these limits returns 400."
                   },
                   "consistentRead": {
                     "$ref": "#/components/schemas/ConsistentRead"
@@ -4772,7 +4850,7 @@
                       "array",
                       "null"
                     ],
-                    "description": "List of field name, sort direction pairs. Omitted or null means no explicit sort. A non-null sort list, including an empty list, cannot be combined with rerank.",
+                    "description": "List of field name, sort direction pairs. Omitted or null means no explicit sort. A non-null sort list, including an empty list, cannot be combined with rerank. Documents with no indexed keyword value sort last for asc and first for desc. Missing numeric and datetime values sort as zero (Unix epoch for datetime).",
                     "items": {
                       "type": "object",
                       "additionalProperties": true
@@ -5087,7 +5165,7 @@
                   }
                 },
                 "cohereMultimodalKnnQuery": {
-                  "summary": "Mixed text and image retrieval on a Cohere native vector field",
+                  "summary": "Mixed text and image retrieval on a Cohere native vector field. Image URLs are temporarily unavailable; send a data URI as the image value",
                   "value": {
                     "query": {
                       "knn": {
@@ -5099,7 +5177,7 @@
                           },
                           {
                             "type": "image",
-                            "value": "https://example.com/shoe.png"
+                            "value": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR42mM4ISdHU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULACXLED1gHZEpAAAAAElFTkSuQmCC"
                           }
                         ],
                         "k": 10
@@ -5618,7 +5696,7 @@
             }
           },
           "403": {
-            "description": "Project inference quota exceeded. Rerank returnOriginal does not bypass inference quota errors.",
+            "description": "Project read or inference quota exceeded. Rerank returnOriginal does not bypass quota errors.",
             "content": {
               "application/json": {
                 "schema": {
